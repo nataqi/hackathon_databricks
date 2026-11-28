@@ -20,6 +20,8 @@ The tables below live in `team_sparbanken.natalia_schema`. Run the current SQL s
 | `recurring_payment_candidates` | Existing legacy Delta table | Preserve the original exact-descriptor candidates. The current recurrence SQL writes to the resolved table above. |
 | `classified_recurring_payments` | [classified_recurring_payments.sql](../databricks/classified_recurring_payments.sql) | Store the AI results for the legacy candidates. |
 | `recurring_classification_cache` | [recurring_classification_cache.sql](../databricks/recurring_classification_cache.sql) | Store successful classifications keyed by resolved series, semantic input fingerprint, and prompt version. |
+| `gold_subscriptions` | [gold_subscriptions.sql](../databricks/gold_subscriptions.sql) | Use current cached subscription labels and linked transactions to estimate prices, status, and spend. |
+| `gold_insights` | [gold_insights.sql](../databricks/gold_insights.sql) | Surface sustained price increases, newly observed subscription series, and overdue payments. |
 
 ## Merchant identity, series identity, and detection
 
@@ -41,17 +43,21 @@ The existing classification SQL calls Databricks `ai_classify` v2.1 once per leg
 
 ### Incremental classification
 
-The cache seeds v1 from successful legacy results when an unchanged descriptor and payment context match a pooled resolved series. It preserved all 14 reused results and recovered their classified amounts from the legacy snapshot. The merged Spotify series remains pending.
+The cache seeds v1 from successful legacy results when an unchanged descriptor and payment context match a pooled resolved series. It preserved all 14 reused results and recovered their classified amounts from the legacy snapshot. The merged Spotify series was classified separately, leaving 15 cached results and zero pending candidates in the validated snapshot.
 
 The fingerprint covers the normalized description, direction, currency, cadence, and merged descriptor list. Amounts, dates, and payment counts stay outside it. For amount-only review, compare the median of the last three linked payments, ordered by transaction date, with the amount recorded at the latest successful classification. Flag a change only when the absolute difference reaches both 50 SEK and 50% of that baseline. With fewer than three payments or an unusable baseline, reuse the matching cache entry. A successful refresh records the new baseline. A merge or split can require series ID reconciliation.
 
 Run the cache SQL after resolved recurrence detection. Bind `prompt_version=v1` and `allow_ai:BOOLEAN=false` to seed and preview the pending list. Set `allow_ai` to true only with explicit approval to classify the misses. Bump `prompt_version` when changing labels, instructions, or AI options. Existing results remain available under their original version. Run refreshes sequentially.
 
+## Gold analytics
+
+Run `gold_subscriptions.sql` and then `gold_insights.sql` after resolving and classifying the series. The reference date and prompt version are defined in `gold_subscriptions.sql`. Gold reads the latest matching cache result and linked Silver payments. It uses the latest charge repeated on consecutive payments as the price estimate and keeps a lone observed amount provisional.
+
+Subscription status accounts for billing frequency and a grace period. Two-payment series stay provisional. Sum the decimal monthly and annual cost fields only when `include_in_current_spend` is true. At the November 25, 2026 reference date, five likely active subscriptions contribute 535 SEK per month and 6,420 SEK annualized. Three provisional and three overdue or historical series are shown separately. Gold reports seven insights. Service overlaps and savings estimates need reliable service metadata.
+
 ## Planned work, in priority order
 
-1. **Review the pending merged series.** With approval, classify the merged Spotify series and inspect the saved result. Review confidence and descriptor ambiguity before presenting it to customers.
-2. **Build Gold analytics.** Join resolved series and their classifications to actual transactions by membership. Use that evidence for spend totals, likely price changes, first-observed charges, and possible overlaps. Define thresholds, active/stale rules, annual spend treatment, and how to present ambiguous or low-confidence results. Check Gold outputs against the offline fixture labels.
-3. **Automate safe refreshes.** Add a Databricks Job after the manual SQL path and data-quality checks are repeatable. Decide the Bronze refresh method, schedule, retry policy, and how to publish a consistent snapshot across tables. The current refresh path runs the SQL stages manually and updates the cache incrementally.
-4. **Build the customer-facing frontend.** Use a small read-only Gold interface focused on evidence and uncertainty. The framework, serving interface, authentication, and deployment are open decisions.
+1. **Automate safe refreshes.** Add a Databricks Job after the manual SQL path and data-quality checks are repeatable. Decide the Bronze refresh method, schedule, retry policy, and how to publish a consistent snapshot across tables.
+2. **Build the customer-facing frontend.** Use a small read-only Gold interface focused on evidence and uncertainty. The framework, serving interface, authentication, and deployment are open decisions.
 
 The current rules were validated on one synthetic account. They can miss descriptor changes without a strong handoff, closely spaced streams with the same amount, and overlapping streams that change price. The fixture uses simplified posting rules, and a model score is a review signal rather than proof of payment type.
