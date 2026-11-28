@@ -19,6 +19,7 @@ The tables below live in `team_sparbanken.natalia_schema`. Run the current SQL s
 | `recurring_series_transactions` | [recurring_series_transactions.sql](../databricks/recurring_series_transactions.sql) | Expose one row per series and member transaction for later joins. |
 | `recurring_payment_candidates` | Existing legacy Delta table | Preserve the original exact-descriptor candidates. The current recurrence SQL writes to the resolved table above. |
 | `classified_recurring_payments` | [classified_recurring_payments.sql](../databricks/classified_recurring_payments.sql) | Store the AI results for the legacy candidates. |
+| `recurring_classification_cache` | [recurring_classification_cache.sql](../databricks/recurring_classification_cache.sql) | Store successful classifications keyed by resolved series, semantic input fingerprint, and prompt version. |
 
 ## Merchant identity, series identity, and detection
 
@@ -38,11 +39,19 @@ The existing classification SQL calls Databricks `ai_classify` v2.1 once per leg
 - The resolved pipeline produced 15 series and 220 distinct transaction memberships. Counts, dates, and descriptors reconciled to those memberships. The two Spotify descriptors became one 24-payment monthly series, the only merge. A SQL fixture verified separate concurrent tracks, stable IDs after an ordinary append, and continuity through a price change.
 - The legacy classification table contains 16 rows with valid labels, scores, and rationales and zero inference errors. Salary, rent, utilities, insurance, and subscriptions received plausible labels. `MAX.COM` had the lowest AI confidence (0.78). The two Spotify rows are still separate in this snapshot.
 
+### Incremental classification
+
+The cache seeds v1 from successful legacy results when an unchanged descriptor and payment context match a pooled resolved series. It preserved all 14 reused results and recovered their classified amounts from the legacy snapshot. The merged Spotify series remains pending.
+
+The fingerprint covers the normalized description, direction, currency, cadence, and merged descriptor list. Amounts, dates, and payment counts stay outside it. For amount-only review, compare the median of the last three linked payments, ordered by transaction date, with the amount recorded at the latest successful classification. Flag a change only when the absolute difference reaches both 50 SEK and 50% of that baseline. With fewer than three payments or an unusable baseline, reuse the matching cache entry. A successful refresh records the new baseline. A merge or split can require series ID reconciliation.
+
+Run the cache SQL after resolved recurrence detection. Bind `prompt_version=v1` and `allow_ai:BOOLEAN=false` to seed and preview the pending list. Set `allow_ai` to true only with explicit approval to classify the misses. Bump `prompt_version` when changing labels, instructions, or AI options. Existing results remain available under their original version. Run refreshes sequentially.
+
 ## Planned work, in priority order
 
-1. **Reconcile series and add incremental classification.** Match legacy candidates to resolved series using the descriptor, payment context, and transaction evidence. Reuse compatible historical results only when their classification inputs and configuration match. Review the merged Spotify series explicitly. Key a Delta cache by `recurring_series_id`, a fingerprint of the actual classification inputs, and a version for the function, prompt, and labels. Store category, score, rationale, error status, and classification time. Invoke AI only for new or materially changed inputs, configuration changes, or approved retries. Decide how to handle minor typical-amount drift before defining the fingerprint. Ordinary appends preserve IDs while grouping is unchanged. Backfills, merges, splits, or changes to fixed-amount tracks can require ID reconciliation. No persistent identity registry or cache exists yet.
+1. **Review the pending merged series.** With approval, classify the merged Spotify series and inspect the saved result. Review confidence and descriptor ambiguity before presenting it to customers.
 2. **Build Gold analytics.** Join resolved series and their classifications to actual transactions by membership. Use that evidence for spend totals, likely price changes, first-observed charges, and possible overlaps. Define thresholds, active/stale rules, annual spend treatment, and how to present ambiguous or low-confidence results. Check Gold outputs against the offline fixture labels.
-3. **Automate safe refreshes.** Add a Databricks Job after the manual SQL path and data-quality checks are repeatable. Decide the Bronze refresh method, schedule, retry policy, and how to publish a consistent snapshot across tables. Current stages are manually run Delta rebuilds, including the separate legacy inference script.
+3. **Automate safe refreshes.** Add a Databricks Job after the manual SQL path and data-quality checks are repeatable. Decide the Bronze refresh method, schedule, retry policy, and how to publish a consistent snapshot across tables. The current refresh path runs the SQL stages manually and updates the cache incrementally.
 4. **Build the customer-facing frontend.** Use a small read-only Gold interface focused on evidence and uncertainty. The framework, serving interface, authentication, and deployment are open decisions.
 
 The current rules were validated on one synthetic account. They can miss descriptor changes without a strong handoff, closely spaced streams with the same amount, and overlapping streams that change price. The fixture uses simplified posting rules, and a model score is a review signal rather than proof of payment type.

@@ -4,7 +4,7 @@ Smart Transaction Monitor is a Sparbanken Syd hackathon MVP that helps retail ba
 
 ## Current status
 
-The Databricks SQL pipeline cleans 2,000 synthetic SEK transactions, resolves 42 merchant identities, and detects 15 recurring payment series linked to 220 transactions. The existing AI classification snapshot covers the earlier set of 16 candidates. The revised series have no incremental classification workflow yet.
+The Databricks SQL pipeline cleans 2,000 synthetic SEK transactions, resolves 42 merchant identities, and detects 15 recurring payment series linked to 220 transactions. The incremental classification cache reuses 14 results from the legacy AI snapshot. Classification of the merged Spotify series is pending approval.
 
 Gold analytics, automated Databricks Jobs, and the customer-facing frontend are planned. See the [implementation plan](docs/IMPLEMENTATION_PLAN.md) for table dependencies, validation, and next steps.
 
