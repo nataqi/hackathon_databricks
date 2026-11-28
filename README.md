@@ -1,29 +1,19 @@
-# AI-powered Subscription Monitor
+# Smart Transaction Monitor
 
-An early-stage hackathon project exploring how a bank could help customers identify and review subscriptions and other recurring charges in their transaction history.
+Smart Transaction Monitor is a Sparbanken Syd hackathon MVP that helps retail banking customers understand subscriptions and other recurring payments. The goal is to surface likely price increases, newly observed charges, and possible overlaps with enough transaction evidence for customers to review them.
 
-## Business problem
+## Current status
 
-Recurring payments can be difficult for customers to recognize and monitor across merchants. The proposed solution aims to surface relevant patterns and provide useful, customer-facing insights while being transparent about the limits of transaction data. Transactions alone cannot reliably prove that a subscription is unused or that a free trial converted to a paid plan.
+The Databricks SQL pipeline cleans 2,000 synthetic SEK transactions, resolves 42 merchant identities, and detects 15 recurring payment series linked to 220 transactions. The existing AI classification snapshot covers the earlier set of 16 candidates. The revised series have no incremental classification workflow yet.
 
-## Proposed MVP
+Gold analytics, automated Databricks Jobs, and the customer-facing frontend are planned. See the [implementation plan](docs/IMPLEMENTATION_PLAN.md) for table dependencies, validation, and next steps.
 
-- Detect likely subscriptions from banking transactions.
-- Normalize merchant names and explore LLM-assisted classification.
-- Highlight possible subscription price increases.
-- Surface newly detected recurring charges.
-- Identify potential duplicate or overlapping subscriptions.
-- Present customer-facing insights and recommendations.
+## Repository structure
 
-These capabilities are proposals for the hackathon MVP and may change as the solution is validated.
-
-## Preliminary technical approach
-
-Databricks is expected to be the primary platform for data processing and AI-assisted analysis. A separate customer-facing frontend is planned, but its architecture and technology stack have not yet been selected. Specific Databricks services, models, and integration patterns remain to be verified during development.
-
-## Synthetic data
-
-Development and demonstrations will use synthetic banking transactions rather than real customer data. The synthetic data should represent recurring payments, merchant-name variations, price changes, new recurring charges, and possible overlaps without containing personal or confidential banking information.
+- `backend/` contains the deterministic Python fixture generator. Run `python3 backend/generate_synthetic_data.py` to regenerate the local CSVs.
+- `data/` holds the generated statement CSV and separate offline evaluation labels. Only the statement CSV is used for Databricks ingestion.
+- `databricks/` contains SQL for Silver, merchant resolution, recurring series, transaction membership, and the legacy classification snapshot.
+- `docs/` contains the implementation plan. `frontend/` is reserved for the planned customer interface.
 
 ## Hackathon
 
@@ -32,7 +22,3 @@ Development and demonstrations will use synthetic banking transactions rather th
 - **Business case provider:** Sparbanken Syd
 - **Case owner:** Peter Appelros
 - **Date:** December 1, 2026
-
-## Status
-
-The project is in its initial setup and discovery phase. The MVP scope and technical architecture are preliminary; no application features, datasets, or frameworks have been implemented yet.

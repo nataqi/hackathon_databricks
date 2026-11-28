@@ -1,0 +1,48 @@
+# Smart Transaction Monitor implementation plan
+
+## Business problem and MVP
+
+Recurring charges are hard to review when statement descriptions vary or a payment intermediary obscures the merchant. For Sparbanken Syd, the MVP should show likely subscriptions and other recurring payments, explain why they were detected, and surface possible price changes, newly observed charges, and service overlaps. Customer-facing results should make uncertainty visible. A statement alone cannot establish usage, trial conversion, cancellation, or unnecessary duplication.
+
+## Current architecture and data flow
+
+`backend/generate_synthetic_data.py` uses a fixed seed and the Python standard library to generate 2,000 transactions for one fictional account in SEK. The fixture spans December 1, 2024 through November 25, 2026 and includes ordinary spending, recurring bills and income, subscription scenarios, and ambiguous descriptions. Upload only `data/synthetic_transactions.csv` to Bronze. The separate `data/ground_truth.csv` is for offline evaluation.
+
+The tables below live in `team_sparbanken.natalia_schema`. Run the current SQL stages in order from Silver through membership. The legacy classification branch was run separately. Its SQL performs inference when executed.
+
+| Table | SQL file or source | Responsibility |
+|---|---|---|
+| `bronze_transactions` | Uploaded statement CSV | Raw input. There is no Bronze ingestion SQL in the repo. |
+| `silver_transactions` | [silver_transactions.sql](../databricks/silver_transactions.sql) | Preserve raw fields, cast dates and amounts to `DATE` and `DECIMAL(12,2)`, derive direction, and clean descriptors. |
+| `merchant_resolved_transactions` | [merchant_resolved_transactions.sql](../databricks/merchant_resolved_transactions.sql) | Keep every Silver row and attach the merchant key, ID, and resolution status. |
+| `resolved_recurring_payment_candidates` | [recurring_payment_candidates.sql](../databricks/recurring_payment_candidates.sql) | Detect series and retain the series ID, evidence, source descriptors, and transaction IDs. |
+| `recurring_series_transactions` | [recurring_series_transactions.sql](../databricks/recurring_series_transactions.sql) | Expose one row per series and member transaction for later joins. |
+| `recurring_payment_candidates` | Existing legacy Delta table | Preserve the original exact-descriptor candidates. The current recurrence SQL writes to the resolved table above. |
+| `classified_recurring_payments` | [classified_recurring_payments.sql](../databricks/classified_recurring_payments.sql) | Store the AI results for the legacy candidates. |
+
+## Merchant identity, series identity, and detection
+
+Silver normalizes case and whitespace and removes recognized statement prefixes and trailing reference formats. It leaves Apple and PayPal intermediary descriptors and generic Swish payments without a usable merchant key.
+
+Resolution starts from exact cleaned descriptors. A transition is accepted only within the same account, payment type, direction, and currency. Each side needs at least three payments with consistent monthly timing. The descriptors can differ by one trailing word, their histories must be disjoint, and the handoff must match the monthly timing rule and have the same signed amount. Each descriptor must have exactly one qualifying partner. Competing links remain separate. The earlier descriptor anchors an accepted transition.
+
+`merchant_id` hashes the account and merchant anchor. A merchant can have multiple recurring streams, so `recurring_series_id` also includes payment type, direction, currency, and the payment track. The detector normally evaluates pooled payments. It separates fixed-amount tracks only when at least two distinct amounts each have four or more consistently monthly payments and their observed spans overlap by at least 60 days. Successive price levels alone do not split a series.
+
+The detector compares adjacent transaction dates. Monthly and quarterly candidates need at least 80% of gaps to match the corresponding calendar-month interval, with no same-month gap and at most five days of drift from the day-of-month or month-end position. Annual candidates require all gaps to be 12 calendar months apart with up to seven days of drift. Weekly detection requires at least six payments and tighter day-gap checks. Refunds and rows without a merchant ID are excluded. Two matching payments can produce a low-confidence candidate. Stronger evidence comes from more observations, consistent timing, and, where relevant, amount stability. The output records cadence, amount range, and matching gaps separately from any AI category.
+
+## AI classification and last validated snapshot
+
+The existing classification SQL calls Databricks `ai_classify` v2.1 once per legacy candidate when rebuilding its Delta table. Inputs are the representative raw description, direction, typical amount and currency, and detected frequency. Descriptive labels and instructions distinguish `subscription`, `recurring_bill`, `income`, `other`, and `unknown`. The result stores an AI category, score, rationale, and error field alongside the separate SQL recurrence confidence. Ground truth is excluded from inference.
+
+- Bronze, Silver, and merchant-resolved transactions contain 2,000 unique transactions each. The merchant-resolved table preserves all original Silver fields and assigns 42 merchant IDs across 43 usable descriptor keys. The 128 unresolved transactions are 115 generic Swish, 9 Apple, and 4 PayPal rows.
+- The resolved pipeline produced 15 series and 220 distinct transaction memberships. Counts, dates, and descriptors reconciled to those memberships. The two Spotify descriptors became one 24-payment monthly series, the only merge. A SQL fixture verified separate concurrent tracks, stable IDs after an ordinary append, and continuity through a price change.
+- The legacy classification table contains 16 rows with valid labels, scores, and rationales and zero inference errors. Salary, rent, utilities, insurance, and subscriptions received plausible labels. `MAX.COM` had the lowest AI confidence (0.78). The two Spotify rows are still separate in this snapshot.
+
+## Planned work, in priority order
+
+1. **Reconcile series and add incremental classification.** Match legacy candidates to resolved series using the descriptor, payment context, and transaction evidence. Reuse compatible historical results only when their classification inputs and configuration match. Review the merged Spotify series explicitly. Key a Delta cache by `recurring_series_id`, a fingerprint of the actual classification inputs, and a version for the function, prompt, and labels. Store category, score, rationale, error status, and classification time. Invoke AI only for new or materially changed inputs, configuration changes, or approved retries. Decide how to handle minor typical-amount drift before defining the fingerprint. Ordinary appends preserve IDs while grouping is unchanged. Backfills, merges, splits, or changes to fixed-amount tracks can require ID reconciliation. No persistent identity registry or cache exists yet.
+2. **Build Gold analytics.** Join resolved series and their classifications to actual transactions by membership. Use that evidence for spend totals, likely price changes, first-observed charges, and possible overlaps. Define thresholds, active/stale rules, annual spend treatment, and how to present ambiguous or low-confidence results. Check Gold outputs against the offline fixture labels.
+3. **Automate safe refreshes.** Add a Databricks Job after the manual SQL path and data-quality checks are repeatable. Decide the Bronze refresh method, schedule, retry policy, and how to publish a consistent snapshot across tables. Current stages are manually run Delta rebuilds, including the separate legacy inference script.
+4. **Build the customer-facing frontend.** Use a small read-only Gold interface focused on evidence and uncertainty. The framework, serving interface, authentication, and deployment are open decisions.
+
+The current rules were validated on one synthetic account. They can miss descriptor changes without a strong handoff, closely spaced streams with the same amount, and overlapping streams that change price. The fixture uses simplified posting rules, and a model score is a review signal rather than proof of payment type.
