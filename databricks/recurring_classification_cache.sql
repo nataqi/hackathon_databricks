@@ -1,9 +1,15 @@
 -- Run after resolved recurrence detection. Bind :prompt_version (start with v1)
--- and :allow_ai (BOOLEAN). Use false to seed and inspect the pending queue.
+-- :allow_ai, and :max_ai_calls. Use false and 0 to seed and inspect the queue.
 -- Bump the prompt version whenever labels, instructions, or AI options change.
 BEGIN
+    DECLARE ai_call_limit INT DEFAULT TRY_CAST(:max_ai_calls AS INT);
+    DECLARE pending_count BIGINT;
+
     IF :prompt_version IS NULL OR TRIM(:prompt_version) = '' THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'A classification prompt version is required';
+    END IF;
+    IF ai_call_limit IS NULL OR ai_call_limit < 0 THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'max_ai_calls must be a nonnegative integer';
     END IF;
 
     CREATE TABLE IF NOT EXISTS team_sparbanken.natalia_schema.recurring_classification_cache (
@@ -156,8 +162,21 @@ BEGIN
      AND cache.input_fingerprint = inputs.input_fingerprint
      AND cache.prompt_version = :prompt_version;
 
-    IF :allow_ai IS TRUE THEN
-        INSERT INTO team_sparbanken.natalia_schema.recurring_classification_cache (
+    SET pending_count = (
+        SELECT COUNT(*) FROM classification_review
+        WHERE classification_status IN ('pending', 'pending_amount_change')
+    );
+
+    IF TRY_CAST(:allow_ai AS BOOLEAN) IS TRUE THEN
+        IF pending_count > ai_call_limit THEN
+            SELECT RAISE_ERROR(CONCAT(
+                'AI worklist contains ', pending_count, ' candidates. Approved maximum is ',
+                ai_call_limit, '. Review the worklist before rerunning.'
+            ));
+        END IF;
+
+        IF pending_count > 0 THEN
+            INSERT INTO team_sparbanken.natalia_schema.recurring_classification_cache (
             recurring_series_id, input_fingerprint, prompt_version, ai_category,
             ai_confidence, ai_rationale, result_source, cached_at, classified_amount_sek
         )
@@ -167,6 +186,7 @@ BEGIN
                     COALESCE(recent_amount_sek, typical_amount_sek) AS classified_amount_sek
                 FROM classification_review
                 WHERE classification_status IN ('pending', 'pending_amount_change')
+                QUALIFY COUNT(*) OVER () = pending_count
             ), predictions AS (
                 SELECT
                     pending.recurring_series_id, pending.input_fingerprint, pending.classified_amount_sek,
@@ -205,6 +225,15 @@ Use unknown when evidence is insufficient. Assign exactly one label and give one
               AND ai_category IN ('subscription', 'recurring_bill', 'income', 'other', 'unknown')
               AND ai_confidence BETWEEN 0 AND 1
               AND NULLIF(TRIM(ai_rationale), '') IS NOT NULL;
+
+            IF EXISTS (
+                SELECT 1 FROM classification_review
+                WHERE classification_status IN ('pending', 'pending_amount_change')
+            ) THEN
+                SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT =
+                    'Classification work remains pending. Review the worklist before refreshing Gold.';
+            END IF;
+        END IF;
     END IF;
 
     SELECT

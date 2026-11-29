@@ -47,7 +47,7 @@ The cache seeds v1 from successful legacy results when an unchanged descriptor a
 
 The fingerprint covers the normalized description, direction, currency, cadence, and merged descriptor list. Amounts, dates, and payment counts stay outside it. For amount-only review, compare the median of the last three linked payments, ordered by transaction date, with the amount recorded at the latest successful classification. Flag a change only when the absolute difference reaches both 50 SEK and 50% of that baseline. With fewer than three payments or an unusable baseline, reuse the matching cache entry. A successful refresh records the new baseline. A merge or split can require series ID reconciliation.
 
-Run the cache SQL after resolved recurrence detection. Bind `prompt_version=v1` and `allow_ai:BOOLEAN=false` to seed and preview the pending list. Set `allow_ai` to true only with explicit approval to classify the misses. Bump `prompt_version` when changing labels, instructions, or AI options. Existing results remain available under their original version. Run refreshes sequentially.
+Run the cache SQL after resolved recurrence detection. Bind `prompt_version=v1`, `allow_ai=false`, and `max_ai_calls=0` to seed and preview the pending list. Enable inference and set a positive maximum only after reviewing and approving the worklist. Bump `prompt_version` when changing labels, instructions, or AI options. Existing results remain available under their original version. Run refreshes sequentially.
 
 ## Gold analytics
 
@@ -55,9 +55,15 @@ Run `gold_subscriptions.sql` and then `gold_insights.sql` after resolving and cl
 
 Subscription status accounts for billing frequency and a grace period. Two-payment series stay provisional. Sum the decimal monthly and annual cost fields only when `include_in_current_spend` is true. At the November 25, 2026 reference date, five likely active subscriptions contribute 535 SEK per month and 6,420 SEK annualized. Three provisional and three overdue or historical series are shown separately. Gold reports seven insights. Service overlaps and savings estimates need reliable service metadata.
 
+## Manual Lakeflow refresh
+
+Open [team-sparbanken-subscription-monitor](https://dbc-7762bf3e-da12.cloud.databricks.com/?o=7474658283989058#job/366541473874352) in **Jobs & Pipelines** and select **Run now**. The job runs seven workspace SQL files in dependency order on the existing team warehouse, from Silver through Gold insights. Bronze is its input. The job runs as the deployment user and has no schedule. The workspace files are deployed copies of the repository SQL and must be reuploaded when the source changes.
+
+The classification task checks the pending worklist immediately before inference. The job's default `max_ai_calls=0` lets a cache-only run proceed and fails the task if any series needs inference, leaving Gold at its previous result. Review the worklist before using **Run now with different parameters** to authorize a positive limit. The job uses prompt version `v1`, which also matches the Gold SQL.
+
 ## Planned work, in priority order
 
-1. **Automate safe refreshes.** Add a Databricks Job after the manual SQL path and data-quality checks are repeatable. Decide the Bronze refresh method, schedule, retry policy, and how to publish a consistent snapshot across tables.
-2. **Build the customer-facing frontend.** Use a small read-only Gold interface focused on evidence and uncertainty. The framework, serving interface, authentication, and deployment are open decisions.
+1. **Review future refresh needs.** Decide the Bronze refresh method, whether to schedule the job, and how to publish a consistent snapshot across tables if needed.
+2. **Evaluate the customer-facing experience.** Keep the local React frontend and Node API reading the existing Gold tables.
 
 The current rules were validated on one synthetic account. They can miss descriptor changes without a strong handoff, closely spaced streams with the same amount, and overlapping streams that change price. The fixture uses simplified posting rules, and a model score is a review signal rather than proof of payment type.
