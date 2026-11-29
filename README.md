@@ -1,40 +1,38 @@
 # Smart Transaction Monitor
 
-Smart Transaction Monitor is a Sparbanken Syd hackathon MVP that helps retail banking customers understand subscriptions and other recurring payments. The goal is to surface likely price increases, newly observed charges, and possible overlaps with enough transaction evidence for customers to review them.
+Smart Transaction Monitor is a Sparbanken Syd hackathon prototype. It helps banking customers make sense of recurring charges when statement descriptions are inconsistent or hard to recognize.
 
-## Current status
+The app estimates monthly and annual subscription spending, highlights sustained price increases and newly detected payment patterns, and flags missing expected payments for review. An interactive savings calculator shows how estimates would change if the customer cancelled selected subscriptions.
 
-The Databricks SQL pipeline cleans 2,000 synthetic SEK transactions, resolves 42 merchant identities, and detects 15 recurring payment series linked to 220 transactions. All 15 series have an incremental classification. Gold analytics produce 11 subscription records and 7 insights for the synthetic account. A local React prototype now presents those Gold results as a mobile-first subscription monitor.
+## How it works
 
-Automated Databricks Jobs and the customer-facing frontend are planned. See the [implementation plan](docs/IMPLEMENTATION_PLAN.md) for table dependencies, validation, and next steps.
+Seven SQL tasks in a Databricks Lakeflow Job turn synthetic transactions into Gold subscription and insight tables. SQL cleans transactions and detects recurring payments. Databricks AI Functions classify recurring series, and a cache reuses previous results. A local Node API reads Gold for the React app.
 
-## Repository structure
+The validated demo contains 2,000 transactions, 11 detected subscription series, and seven insights. Five likely active subscriptions contribute an estimated **535 SEK per month**.
 
-- `backend/` contains the deterministic Python fixture generator. Run `python3 backend/generate_synthetic_data.py` to regenerate the local CSVs.
-- `data/` holds the generated statement CSV and separate offline evaluation labels. Only the statement CSV is used for Databricks ingestion.
-- `databricks/` contains SQL for Silver, merchant resolution, recurring series, transaction membership, classification, and Gold analytics.
-- `docs/` contains the implementation plan.
-- `frontend/` contains the React and Vite customer-interface prototype and its read-only Gold snapshot.
+## Refresh the demo data
+
+Open [team-sparbanken-subscription-monitor](https://dbc-7762bf3e-da12.cloud.databricks.com/?o=7474658283989058#job/366541473874352) in **Jobs & Pipelines** and select **Run now**. The current default allows up to five pending classifications. For a cache-only refresh, select **Run now with different parameters** and set `max_ai_calls` to `0`. See the [implementation notes](docs/IMPLEMENTATION_PLAN.md) for Job settings and pipeline details.
 
 ## Run the frontend
 
-The frontend requires Node.js and pnpm. It contains no Databricks credentials and does not connect to the workspace from the browser.
+Use Node.js 24, pnpm, and an authenticated Databricks CLI profile with access to the team warehouse and Gold tables. Skip the login command if the profile is already authenticated.
 
 ```bash
 cd frontend
 pnpm install
-pnpm dev
+databricks auth login --host https://diggibyte.databricks.com --profile sparbanken-natalia
+pnpm build
+DATABRICKS_CONFIG_PROFILE=sparbanken-natalia DATABRICKS_WAREHOUSE_ID=12bc9bdbf17b05d9 pnpm start
 ```
 
-Open the local URL printed by Vite, normally [http://localhost:5173](http://localhost:5173). Run `pnpm build` for a production build.
+Open [http://127.0.0.1:8000](http://127.0.0.1:8000). For hot reload, keep the Node API running and start `pnpm dev` in another terminal from `frontend/`. For an offline preview, run `pnpm dev:demo` to use the labeled November 25, 2026 snapshot.
 
-The prototype supports insight filtering, expandable observed-payment evidence, responsive subscription sections, and a hypothetical savings simulation. Its snapshot was read from `team_sparbanken.natalia_schema.gold_subscriptions` and `team_sparbanken.natalia_schema.gold_insights` with reference date November 25, 2026. Provisional, stopped, and historical records are excluded from the 535 SEK current monthly-spend total.
+## Demo scope and limitations
 
-## Databricks Apps feasibility
-
-Read-only workspace checks confirmed that Databricks Apps is enabled, deployed React/Node apps are already running in the workspace, and `team-sparbanken-warehouse` is available. The simplest future deployment path for the current Vite codebase is one Node process that serves the built frontend and a small same-origin `/api/monitor` endpoint. The server should query the two Gold tables through the SQL warehouse using Databricks-managed app service-principal credentials and an injected warehouse resource ID; credentials must never enter the browser bundle.
-
-Before deployment, create the app resource, bind the SQL warehouse with `CAN_USE`, and grant the app service principal `USE CATALOG`, `USE SCHEMA`, and read access to the two Gold tables. The server must listen on `0.0.0.0` and the injected `DATABRICKS_APP_PORT`. AppKit's Analytics plugin is an alternative if the frontend is later re-scaffolded around platform-managed SQL query files. No app or cloud resource has been created for this prototype.
+- The demo uses one synthetic account. Bronze was uploaded manually. Live banking APIs, Open Banking, and automated ingestion are outside this prototype.
+- The React app and Node API run locally. The prototype has no Databricks Apps deployment.
+- A missing payment does not confirm cancellation. The savings calculator estimates a hypothetical change in spending and does not cancel services. The prototype does not detect service overlaps.
 
 ## Hackathon
 
