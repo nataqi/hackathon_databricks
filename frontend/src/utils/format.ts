@@ -44,6 +44,6 @@ export function frequencyLabel(frequency: PaymentFrequency) {
 export const statusLabels: Record<SubscriptionStatus, string> = {
   likely_active: "Likely active",
   uncertain: "Needs review",
-  possibly_stopped: "Possibly ended",
+  possibly_stopped: "Possibly stopped",
   historical: "Historical",
 };

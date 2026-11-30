@@ -6,7 +6,7 @@ import { SpendBreakdown } from "./components/SpendBreakdown";
 import { SubscriptionCard } from "./components/SubscriptionCard";
 import { getMonitorData } from "./data/subscriptionRepository";
 import type { GoldSubscription, MonitorData } from "./types";
-import { formatDate, formatSek } from "./utils/format";
+import { formatDate, formatSek, statusLabels } from "./utils/format";
 
 const tabs = [
   { id: "subscriptions", label: "Subscriptions" },
@@ -15,6 +15,13 @@ const tabs = [
 ] as const;
 
 type TabId = (typeof tabs)[number]["id"];
+
+const subscriptionStatuses = [
+  { status: "likely_active", description: null },
+  { status: "uncertain", description: "The available payment history does not establish a clear recurring pattern." },
+  { status: "possibly_stopped", description: "An expected payment was not observed. The subscription may still be active." },
+  { status: "historical", description: "No payments have been observed for an extended period. This does not confirm cancellation." },
+] as const;
 
 function SubscriptionList({ subscriptions }: { subscriptions: GoldSubscription[] }) {
   return (
@@ -58,11 +65,15 @@ function App() {
     return <main className="state-card" aria-busy="true">Loading subscriptions…</main>;
   }
 
-  const active = data.subscriptions.filter((item) => item.includeInCurrentSpend && !item.isProvisional);
-  const provisional = data.subscriptions.filter((item) => item.isProvisional);
-  const inactive = data.subscriptions.filter((item) => !item.includeInCurrentSpend && !item.isProvisional);
-  const monthlyTotal = active.reduce((sum, item) => sum + item.estimatedMonthlyCostSek, 0);
-  const annualTotal = active.reduce((sum, item) => sum + item.estimatedAnnualCostSek, 0);
+  const currentSpend = data.subscriptions.filter(
+    (item) => item.status === "likely_active" && item.includeInCurrentSpend && !item.isProvisional,
+  );
+  const statusGroups = subscriptionStatuses.map((group) => ({
+    ...group,
+    subscriptions: data.subscriptions.filter((item) => item.status === group.status),
+  }));
+  const monthlyTotal = currentSpend.reduce((sum, item) => sum + item.estimatedMonthlyCostSek, 0);
+  const annualTotal = currentSpend.reduce((sum, item) => sum + item.estimatedAnnualCostSek, 0);
 
   return (
     <main className="app-shell">
@@ -83,7 +94,7 @@ function App() {
             tabIndex={activeTab === id ? 0 : -1}
             type="button"
           >
-            {label}
+            {id === "subscriptions" ? `${label} (${data.subscriptions.length})` : label}
           </button>
         ))}
       </div>
@@ -97,7 +108,7 @@ function App() {
                 <div><dt>Per month</dt><dd>{formatSek(monthlyTotal)}</dd></div>
                 <div><dt>Per year</dt><dd>{formatSek(annualTotal)}</dd></div>
               </dl>
-              <p>For likely active subscriptions. Items that need review are excluded.</p>
+              <p>Includes likely active subscriptions with enough evidence to estimate spending.</p>
             </div>
             <details className="support-details">
               <summary>How we estimate spending <Icon name="chevron" size={18} /></summary>
@@ -107,26 +118,30 @@ function App() {
                 {data.source.referenceDate && <p>Data through {formatDate(data.source.referenceDate)}.</p>}
               </div>
             </details>
-            {active.length > 0 && <SpendBreakdown subscriptions={active} />}
+            {currentSpend.length > 0 && <SpendBreakdown subscriptions={currentSpend} />}
+            {data.source.isSynthetic && (
+              <details className="support-details">
+                <summary>Data information <Icon name="chevron" size={18} /></summary>
+                <div className="method-copy">
+                  <p>{data.source.mode === "snapshot"
+                    ? "This demo uses an offline snapshot of one synthetic account."
+                    : "This demo reads current results for one synthetic account from Databricks."}</p>
+                  <p>The payments and subscriptions shown are for demonstration only.</p>
+                </div>
+              </details>
+            )}
           </aside>
 
           <div className="subscription-groups">
-            <section aria-labelledby="active-title">
-              <h2 id="active-title" className="group-heading">Likely active <span>{active.length}</span></h2>
-              {active.length > 0 ? <SubscriptionList subscriptions={active} /> : <p>No likely active subscriptions found.</p>}
-            </section>
-            {provisional.length > 0 && (
-              <details className="support-details subscription-group">
-                <summary>Needs review <span className="group-count">{provisional.length}</span><Icon name="chevron" size={18} /></summary>
-                <SubscriptionList subscriptions={provisional} />
+            {statusGroups.map(({ status, description, subscriptions }) => (
+              <details className="support-details subscription-group" key={status}>
+                <summary>{statusLabels[status]} <span className="group-count">({subscriptions.length})</span><Icon name="chevron" size={18} /></summary>
+                {description && <p className="group-description">{description}</p>}
+                {subscriptions.length > 0
+                  ? <SubscriptionList subscriptions={subscriptions} />
+                  : <p className="group-description">No subscriptions in this group.</p>}
               </details>
-            )}
-            {inactive.length > 0 && (
-              <details className="support-details subscription-group">
-                <summary>Possibly ended and historical <span className="group-count">{inactive.length}</span><Icon name="chevron" size={18} /></summary>
-                <SubscriptionList subscriptions={inactive} />
-              </details>
-            )}
+            ))}
           </div>
         </div>
       </div>
@@ -136,12 +151,8 @@ function App() {
       </div>
 
       <div role="tabpanel" id="panel-savings" aria-labelledby="tab-savings" hidden={activeTab !== "savings"} tabIndex={0}>
-        <SavingsSimulator subscriptions={active} />
+        <SavingsSimulator subscriptions={currentSpend} />
       </div>
-
-      {data.source.isSynthetic && (
-        <footer>{data.source.mode === "snapshot" ? "Demo snapshot · synthetic data" : "Prototype with live synthetic data"}</footer>
-      )}
     </main>
   );
 }

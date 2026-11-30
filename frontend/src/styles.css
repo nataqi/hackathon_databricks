@@ -118,8 +118,7 @@ details[open] > summary > .icon { transform: rotate(180deg); }
 .bar-track { background: var(--green-pale); height: 6px; border-radius: 6px; }
 .bar-fill { display: block; height: 100%; background: #387f6c; border-radius: inherit; }
 
-.group-heading { display: flex; align-items: center; gap: .5rem; margin-bottom: .5rem; font-size: 1.1rem; }
-.group-heading span, .group-count {
+.group-count {
   border-radius: 1rem;
   padding: .1rem .45rem;
   background: var(--green-pale);
@@ -130,6 +129,7 @@ details[open] > summary > .icon { transform: rotate(180deg); }
 
 .subscription-list { display: grid; gap: .45rem; }
 .subscription-group > .subscription-list { padding: 0 .5rem .5rem; }
+.group-description { padding: 0 .8rem .65rem; color: var(--muted); font-size: .875rem; }
 .subscription-main { display: flex; align-items: center; gap: .6rem; padding: .65rem .75rem; }
 .merchant-mark {
   flex: none;
@@ -155,12 +155,12 @@ details[open] > summary > .icon { transform: rotate(180deg); }
 .subscription-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; margin-top: .15rem; }
 .subscription-meta:empty { display: none; }
 .status { padding: .12rem .35rem; border-radius: 5px; }
+.subscription-evidence { padding: .65rem .75rem; border-top: 1px solid var(--line); }
+.subscription-evidence p { margin-bottom: .55rem; color: var(--muted); font-size: .875rem; line-height: 1.5; }
 .evidence-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
   gap: .5rem;
-  padding: .65rem .75rem;
-  border-top: 1px solid var(--line);
 }
 .evidence-grid span, .evidence-grid strong { display: block; }
 
@@ -247,7 +247,7 @@ details[open] > summary > .icon { transform: rotate(180deg); }
 .remaining-cost { border-top: 1px solid #ffffff55; padding-top: .65rem; }
 .remaining-cost h3 { font-size: .875rem; margin: 0 0 .15rem; }
 
-footer { padding-block: 1.5rem 1rem; color: var(--muted); font-size: .8125rem; }
+.app-shell { padding-bottom: 1.5rem; }
 
 @media (min-width: 48rem) {
   .app-shell, .state-card { width: min(100% - 4rem, 68rem); }
