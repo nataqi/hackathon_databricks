@@ -1,0 +1,4 @@
+command: ["node", "server/index.mjs"]
+env:
+  - name: DATABRICKS_WAREHOUSE_ID
+    valueFrom: sql-warehouse

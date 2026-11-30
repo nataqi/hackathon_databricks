@@ -56,7 +56,8 @@ export interface MonitorData {
   source: {
     subscriptionTable: string;
     insightTable: string;
-    referenceDate: string;
+    referenceDate: string | null;
     isSynthetic: boolean;
+    mode: "live" | "snapshot";
   };
 }

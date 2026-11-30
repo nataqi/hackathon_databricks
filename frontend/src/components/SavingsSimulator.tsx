@@ -1,16 +1,16 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import type { GoldSubscription } from "../types";
 import { displayMerchantName, formatSek } from "../utils/format";
 import { Icon } from "./Icon";
 
 export function SavingsSimulator({ subscriptions }: { subscriptions: GoldSubscription[] }) {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const selected = useMemo(
-    () => subscriptions.filter((item) => selectedIds.includes(item.id)),
-    [selectedIds, subscriptions],
-  );
+  const selected = subscriptions.filter((item) => selectedIds.includes(item.id));
+  const remaining = subscriptions.filter((item) => !selectedIds.includes(item.id));
   const monthlySavings = selected.reduce((sum, item) => sum + item.estimatedMonthlyCostSek, 0);
   const annualSavings = selected.reduce((sum, item) => sum + item.estimatedAnnualCostSek, 0);
+  const monthlyRemaining = remaining.reduce((sum, item) => sum + item.estimatedMonthlyCostSek, 0);
+  const annualRemaining = remaining.reduce((sum, item) => sum + item.estimatedAnnualCostSek, 0);
 
   function toggleSubscription(id: string) {
     setSelectedIds((current) =>
@@ -21,7 +21,7 @@ export function SavingsSimulator({ subscriptions }: { subscriptions: GoldSubscri
   return (
     <div className="savings-layout">
       <fieldset className="savings-options">
-        <legend>Välj troligen aktiva abonnemang</legend>
+        <legend>Select likely active subscriptions</legend>
         {subscriptions.map((subscription) => (
           <label className={selectedIds.includes(subscription.id) ? "is-selected" : ""} key={subscription.id}>
             <input
@@ -31,20 +31,39 @@ export function SavingsSimulator({ subscriptions }: { subscriptions: GoldSubscri
             />
             <span className="custom-checkbox"><Icon name="check" size={15} /></span>
             <span className="option-name">{displayMerchantName(subscription.merchant)}</span>
-            <strong>{formatSek(subscription.estimatedMonthlyCostSek)} / mån</strong>
+            <span className="option-cost">
+              <strong>{formatSek(subscription.estimatedMonthlyCostSek)} / month</strong>
+              <span>{formatSek(subscription.estimatedAnnualCostSek)} / year</span>
+            </span>
           </label>
         ))}
-        {subscriptions.length === 0 && <p>Inga abonnemang kan väljas.</p>}
+        {subscriptions.length === 0 && <p>No subscriptions available to select.</p>}
       </fieldset>
 
-      <section className="summary-card savings-result" aria-labelledby="savings-title">
-        <h2 id="savings-title">Möjlig besparing</h2>
-        <dl className="summary-amounts" aria-live="polite" aria-atomic="true">
-          <div><dt>Per månad</dt><dd>{formatSek(monthlySavings)}</dd></div>
-          <div><dt>Per år</dt><dd>{formatSek(annualSavings)}</dd></div>
-        </dl>
-        <p>Om de valda abonnemangen avslutas. Simuleringen avslutar inga abonnemang.</p>
-      </section>
+      <div className="savings-result">
+        <section className={`summary-card savings-summary${selected.length === 0 ? " savings-summary--empty" : ""}`} aria-labelledby="savings-title">
+          <h2 id="savings-title">Potential savings</h2>
+          <div aria-live="polite" aria-atomic="true">
+            {selected.length > 0 ? (
+              <>
+                <dl className="savings-amounts">
+                  <div><dt>Per year</dt><dd>{formatSek(annualSavings)}</dd></div>
+                  <div><dt>Per month</dt><dd>{formatSek(monthlySavings)}</dd></div>
+                </dl>
+                <div className="remaining-cost">
+                  <h3>Remaining estimated spending</h3>
+                  <p>{formatSek(monthlyRemaining)} per month · {formatSek(annualRemaining)} per year</p>
+                </div>
+              </>
+            ) : (
+              <p className="savings-empty">{subscriptions.length > 0
+                ? "Select a subscription to see how much you could save."
+                : "There are no likely active subscriptions to estimate savings for."}</p>
+            )}
+          </div>
+        </section>
+        <p className="panel-note">This estimate assumes you cancel the selected subscriptions. The simulator does not cancel them.</p>
+      </div>
     </div>
   );
 }

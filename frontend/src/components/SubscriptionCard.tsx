@@ -33,7 +33,7 @@ export function SubscriptionCard({ subscription }: SubscriptionCardProps) {
             </span>
             <span className="price-block">
               <strong>{formatSek(subscription.currentPaymentAmountSek)}</strong>
-              <span>{subscription.frequency === "monthly" ? "/ månad" : "/ år"}</span>
+              <span>{subscription.frequency === "monthly" ? "/ month" : "/ year"}</span>
             </span>
           </span>
           <span className="subscription-meta">
@@ -43,10 +43,10 @@ export function SubscriptionCard({ subscription }: SubscriptionCardProps) {
               </span>
             )}
             {subscription.frequency === "annual" && (
-              <span>{formatSek(subscription.estimatedMonthlyCostSek)} / mån i snitt</span>
+              <span>{formatSek(subscription.estimatedMonthlyCostSek)} / month on average</span>
             )}
             {subscription.includeInCurrentSpend && (
-              <span>Väntad betalning {formatDate(subscription.expectedNextPaymentDate, false)}</span>
+              <span>Expected payment {formatDate(subscription.expectedNextPaymentDate, false)}</span>
             )}
           </span>
         </span>
@@ -54,15 +54,15 @@ export function SubscriptionCard({ subscription }: SubscriptionCardProps) {
       </summary>
       <div className="evidence-grid">
         <div>
-          <span>Observerade betalningar</span>
+          <span>Observed payments</span>
           <strong>{subscription.observedPayments}</strong>
         </div>
         <div>
-          <span>Första observation</span>
+          <span>First observed</span>
           <strong>{formatDate(subscription.firstObservedDate)}</strong>
         </div>
         <div>
-          <span>Senaste observation</span>
+          <span>Last observed</span>
           <strong>{formatDate(subscription.lastObservedDate)}</strong>
         </div>
       </div>

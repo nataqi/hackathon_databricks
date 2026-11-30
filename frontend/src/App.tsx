@@ -9,9 +9,9 @@ import type { GoldSubscription, MonitorData } from "./types";
 import { formatDate, formatSek } from "./utils/format";
 
 const tabs = [
-  { id: "subscriptions", label: "Abonnemang" },
-  { id: "insights", label: "Insikter" },
-  { id: "savings", label: "Sparsimulering" },
+  { id: "subscriptions", label: "Subscriptions" },
+  { id: "insights", label: "Insights" },
+  { id: "savings", label: "What could I save?" },
 ] as const;
 
 type TabId = (typeof tabs)[number]["id"];
@@ -51,11 +51,11 @@ function App() {
   }
 
   if (error) {
-    return <main className="state-card" role="alert">Det gick inte att läsa in abonnemangen.</main>;
+    return <main className="state-card" role="alert">We couldn’t load your subscriptions.</main>;
   }
 
   if (!data) {
-    return <main className="state-card" aria-busy="true">Läser in abonnemang…</main>;
+    return <main className="state-card" aria-busy="true">Loading subscriptions…</main>;
   }
 
   const active = data.subscriptions.filter((item) => item.includeInCurrentSpend && !item.isProvisional);
@@ -67,10 +67,10 @@ function App() {
   return (
     <main className="app-shell">
       <header className="page-header">
-        <h1>Mina abonnemang</h1>
+        <h1>My subscriptions</h1>
       </header>
 
-      <div className="main-tabs" role="tablist" aria-label="Mina abonnemang">
+      <div className="main-tabs" role="tablist" aria-label="My subscriptions">
         {tabs.map(({ id, label }, index) => (
           <button
             aria-controls={`panel-${id}`}
@@ -92,19 +92,19 @@ function App() {
         <div className="overview">
           <aside className="overview-summary" aria-labelledby="spending-title">
             <div className="summary-card">
-              <h2 id="spending-title">Uppskattad kostnad</h2>
+              <h2 id="spending-title">Estimated spending</h2>
               <dl className="summary-amounts">
-                <div><dt>Per månad</dt><dd>{formatSek(monthlyTotal)}</dd></div>
-                <div><dt>Per år</dt><dd>{formatSek(annualTotal)}</dd></div>
+                <div><dt>Per month</dt><dd>{formatSek(monthlyTotal)}</dd></div>
+                <div><dt>Per year</dt><dd>{formatSek(annualTotal)}</dd></div>
               </dl>
-              <p>För troligen aktiva abonnemang. Preliminära ingår inte.</p>
+              <p>For likely active subscriptions. Items that need review are excluded.</p>
             </div>
             <details className="support-details">
-              <summary>Så räknar vi <Icon name="chevron" size={18} /></summary>
+              <summary>How we estimate spending <Icon name="chevron" size={18} /></summary>
               <div className="method-copy">
-                <p>Vi uppskattar kostnaden utifrån återkommande betalningar. Årsavgifter delas med tolv för att beräkna en månadskostnad.</p>
-                <p>Betalningshistoriken visar mönster. Ett uteblivet belopp bekräftar inte att abonnemanget har avslutats.</p>
-                <p>Underlag till och med {formatDate(data.source.referenceDate)}.</p>
+                <p>We estimate spending from recurring payments. For annual charges, we divide by 12 to estimate the monthly cost.</p>
+                <p>Payment history helps identify patterns. A missing payment does not confirm cancellation.</p>
+                {data.source.referenceDate && <p>Data through {formatDate(data.source.referenceDate)}.</p>}
               </div>
             </details>
             {active.length > 0 && <SpendBreakdown subscriptions={active} />}
@@ -112,18 +112,18 @@ function App() {
 
           <div className="subscription-groups">
             <section aria-labelledby="active-title">
-              <h2 id="active-title" className="group-heading">Troligen aktiva <span>{active.length}</span></h2>
-              {active.length > 0 ? <SubscriptionList subscriptions={active} /> : <p>Inga troligen aktiva abonnemang hittades.</p>}
+              <h2 id="active-title" className="group-heading">Likely active <span>{active.length}</span></h2>
+              {active.length > 0 ? <SubscriptionList subscriptions={active} /> : <p>No likely active subscriptions found.</p>}
             </section>
             {provisional.length > 0 && (
               <details className="support-details subscription-group">
-                <summary>Preliminära <span className="group-count">{provisional.length}</span><Icon name="chevron" size={18} /></summary>
+                <summary>Needs review <span className="group-count">{provisional.length}</span><Icon name="chevron" size={18} /></summary>
                 <SubscriptionList subscriptions={provisional} />
               </details>
             )}
             {inactive.length > 0 && (
               <details className="support-details subscription-group">
-                <summary>Möjligen avslutade och historiska <span className="group-count">{inactive.length}</span><Icon name="chevron" size={18} /></summary>
+                <summary>Possibly ended and historical <span className="group-count">{inactive.length}</span><Icon name="chevron" size={18} /></summary>
                 <SubscriptionList subscriptions={inactive} />
               </details>
             )}
@@ -139,7 +139,9 @@ function App() {
         <SavingsSimulator subscriptions={active} />
       </div>
 
-      {data.source.isSynthetic && <footer>Prototyp med exempeldata</footer>}
+      {data.source.isSynthetic && (
+        <footer>{data.source.mode === "snapshot" ? "Demo snapshot · synthetic data" : "Prototype with live synthetic data"}</footer>
+      )}
     </main>
   );
 }

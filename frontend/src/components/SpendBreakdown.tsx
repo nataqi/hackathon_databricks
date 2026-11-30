@@ -7,7 +7,7 @@ export function SpendBreakdown({ subscriptions }: { subscriptions: GoldSubscript
 
   return (
     <details className="support-details">
-      <summary>Fördelning per månad <Icon name="chevron" size={18} /></summary>
+      <summary>Monthly spending breakdown <Icon name="chevron" size={18} /></summary>
       <div className="breakdown-list">
         {subscriptions.map((subscription) => (
           <div className="breakdown-row" key={subscription.id}>

@@ -1,0 +1,23 @@
+bundle:
+  name: smart-transaction-monitor
+
+resources:
+  apps:
+    monitor:
+      name: smart-transaction-monitor
+      source_code_path: .
+      resources:
+        - name: sql-warehouse
+          sql_warehouse:
+            id: "12bc9bdbf17b05d9"
+            permission: CAN_USE
+        - name: subscriptions
+          uc_securable:
+            securable_full_name: team_sparbanken.natalia_schema.gold_subscriptions
+            securable_type: TABLE
+            permission: SELECT
+        - name: insights
+          uc_securable:
+            securable_full_name: team_sparbanken.natalia_schema.gold_insights
+            securable_type: TABLE
+            permission: SELECT
