@@ -1,10 +1,13 @@
 import type { GoldInsight, GoldSubscription } from "../types";
 
 // Read-only snapshot retrieved from the validated Gold tables on 2026-11-28.
+// Categories added from a read-only execution of the updated Gold query on 2026-11-30;
+// all original Gold fields were verified unchanged. The live table has not been migrated.
 export const goldSubscriptions: GoldSubscription[] = [
   {
     id: "5c8e49017f967c359c999206d9830b2a704d4f99d19e7881fdae9345f7ae8400",
     merchant: "NETFLIX.COM",
+    category: "Video & Entertainment",
     currency: "SEK",
     frequency: "monthly",
     referenceDate: "2026-11-25",
@@ -23,6 +26,7 @@ export const goldSubscriptions: GoldSubscription[] = [
   {
     id: "767e075a13b5bdb79d596d192bbde3f68dc6fdbc3f2e3847315c20e345a9ae17",
     merchant: "MAX.COM",
+    category: "Video & Entertainment",
     currency: "SEK",
     frequency: "monthly",
     referenceDate: "2026-11-25",
@@ -41,6 +45,7 @@ export const goldSubscriptions: GoldSubscription[] = [
   {
     id: "71a854fd91aeefb3d9ee3fb1711b44b76e54ba46b5f03444160f0ec6d3562776",
     merchant: "SPOTIFY",
+    category: "Music",
     currency: "SEK",
     frequency: "monthly",
     referenceDate: "2026-11-25",
@@ -59,6 +64,7 @@ export const goldSubscriptions: GoldSubscription[] = [
   {
     id: "ff7725b793e4650bb55f18e66a6ac1a1fcd3fb9c54b4a39aa0354195afd7e0d3",
     merchant: "STRAVA",
+    category: "Health & Fitness",
     currency: "SEK",
     frequency: "monthly",
     referenceDate: "2026-11-25",
@@ -77,6 +83,7 @@ export const goldSubscriptions: GoldSubscription[] = [
   {
     id: "57f5a046ee232c66be12e7bdbfdfba1f0a25abb72312f1177cc4d5a428877cf0",
     merchant: "GOOGLE *GOOGLE ONE",
+    category: "Cloud Storage",
     currency: "SEK",
     frequency: "monthly",
     referenceDate: "2026-11-25",
@@ -95,6 +102,7 @@ export const goldSubscriptions: GoldSubscription[] = [
   {
     id: "a1bdd21b666489057fa7a2f171644cc3f884f705bfb2013ab407c8b82d569c57",
     merchant: "NOTION LABS",
+    category: "Software & Productivity",
     currency: "SEK",
     frequency: "monthly",
     referenceDate: "2026-11-25",
@@ -113,6 +121,7 @@ export const goldSubscriptions: GoldSubscription[] = [
   {
     id: "3d814de3528e2f13f7dba903a06a778eef04624f99047e68ef38993842923bc5",
     merchant: "MICROSOFT*MICROSOFT 365",
+    category: "Software & Productivity",
     currency: "SEK",
     frequency: "annual",
     referenceDate: "2026-11-25",
@@ -131,6 +140,7 @@ export const goldSubscriptions: GoldSubscription[] = [
   {
     id: "8562062129e526b3ad3e54eac426f3ba52025ecfe111a2d21502f77a52170586",
     merchant: "BITWARDEN.COM",
+    category: "Security",
     currency: "SEK",
     frequency: "annual",
     referenceDate: "2026-11-25",
@@ -149,6 +159,7 @@ export const goldSubscriptions: GoldSubscription[] = [
   {
     id: "a5232d1ec02e285359daa55269833782d941a0c84cb99bbca0d737834919551b",
     merchant: "FITNESS24SEVEN",
+    category: "Health & Fitness",
     currency: "SEK",
     frequency: "monthly",
     referenceDate: "2026-11-25",
@@ -167,6 +178,7 @@ export const goldSubscriptions: GoldSubscription[] = [
   {
     id: "58a98335d9d489f4befe06d02420d8c57dff4abe585b7997b4bcfa7a80fdf7b2",
     merchant: "DAGENS NYHETER",
+    category: "News & Media",
     currency: "SEK",
     frequency: "monthly",
     referenceDate: "2026-11-25",
@@ -185,6 +197,7 @@ export const goldSubscriptions: GoldSubscription[] = [
   {
     id: "6d307905e306b17d7d638c24027f27f373f7c085a5313748e29bffe78f592a00",
     merchant: "DISNEYPLUS",
+    category: "Video & Entertainment",
     currency: "SEK",
     frequency: "monthly",
     referenceDate: "2026-11-25",

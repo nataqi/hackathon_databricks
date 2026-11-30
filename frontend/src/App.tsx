@@ -2,11 +2,10 @@ import { useEffect, useState, type KeyboardEvent } from "react";
 import { InsightsPanel } from "./components/InsightsPanel";
 import { Icon } from "./components/Icon";
 import { SavingsSimulator } from "./components/SavingsSimulator";
-import { SpendBreakdown } from "./components/SpendBreakdown";
 import { SubscriptionCard } from "./components/SubscriptionCard";
 import { getMonitorData } from "./data/subscriptionRepository";
 import type { GoldSubscription, MonitorData } from "./types";
-import { formatDate, formatSek, statusLabels } from "./utils/format";
+import { formatDate, formatSek } from "./utils/format";
 
 const tabs = [
   { id: "subscriptions", label: "Subscriptions" },
@@ -16,26 +15,22 @@ const tabs = [
 
 type TabId = (typeof tabs)[number]["id"];
 
-const subscriptionStatuses = [
-  { status: "likely_active", description: null },
-  { status: "uncertain", description: "The available payment history does not establish a clear recurring pattern." },
-  { status: "possibly_stopped", description: "An expected payment was not observed. The subscription may still be active." },
-  { status: "historical", description: "No payments have been observed for an extended period. This does not confirm cancellation." },
-] as const;
+const statusOrder = { likely_active: 0, uncertain: 1, possibly_stopped: 2, historical: 3 };
 
 function SubscriptionList({ subscriptions }: { subscriptions: GoldSubscription[] }) {
   return (
-    <div className="subscription-list">
+    <ul className="subscription-list" aria-label="Detected subscriptions">
       {subscriptions.map((subscription) => (
         <SubscriptionCard key={subscription.id} subscription={subscription} />
       ))}
-    </div>
+    </ul>
   );
 }
 
 function App() {
   const [data, setData] = useState<MonitorData | null>(null);
   const [error, setError] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState("All");
   const [activeTab, setActiveTab] = useState<TabId>("subscriptions");
 
   useEffect(() => {
@@ -68,10 +63,15 @@ function App() {
   const currentSpend = data.subscriptions.filter(
     (item) => item.status === "likely_active" && item.includeInCurrentSpend && !item.isProvisional,
   );
-  const statusGroups = subscriptionStatuses.map((group) => ({
-    ...group,
-    subscriptions: data.subscriptions.filter((item) => item.status === group.status),
-  }));
+  const sortedSubscriptions = [...data.subscriptions].sort(
+    (a, b) => statusOrder[a.status] - statusOrder[b.status],
+  );
+  const categories = [...new Set(data.subscriptions.map((item) => item.category))].sort(
+    (a, b) => a === "Other" ? 1 : b === "Other" ? -1 : a.localeCompare(b, "en"),
+  );
+  const filteredSubscriptions = selectedCategory === "All"
+    ? sortedSubscriptions
+    : sortedSubscriptions.filter((item) => item.category === selectedCategory);
   const monthlyTotal = currentSpend.reduce((sum, item) => sum + item.estimatedMonthlyCostSek, 0);
   const annualTotal = currentSpend.reduce((sum, item) => sum + item.estimatedAnnualCostSek, 0);
 
@@ -100,25 +100,46 @@ function App() {
       </div>
 
       <div role="tabpanel" id="panel-subscriptions" aria-labelledby="tab-subscriptions" hidden={activeTab !== "subscriptions"} tabIndex={0}>
-        <div className="overview">
-          <aside className="overview-summary" aria-labelledby="spending-title">
+        <div className="subscriptions-overview">
+          <section className="spending-overview" aria-labelledby="spending-title">
             <div className="summary-card">
               <h2 id="spending-title">Estimated spending</h2>
               <dl className="summary-amounts">
                 <div><dt>Per month</dt><dd>{formatSek(monthlyTotal)}</dd></div>
                 <div><dt>Per year</dt><dd>{formatSek(annualTotal)}</dd></div>
               </dl>
-              <p>Includes likely active subscriptions with enough evidence to estimate spending.</p>
+              <p>Based on likely active subscriptions. Subscriptions needing review are excluded.</p>
             </div>
+          </section>
+
+          <section aria-label="Detected services">
+            {categories.length > 1 && (
+              <div className="filter-tabs category-filters" role="group" aria-label="Filter subscriptions by category">
+                {["All", ...categories].map((category) => (
+                  <button type="button" key={category} aria-pressed={selectedCategory === category}
+                    onClick={() => setSelectedCategory(category)}>{category}</button>
+                ))}
+              </div>
+            )}
+            {data.subscriptions.length > 0 && (
+              <p className="subscription-scope">Latest observed payments, including past subscriptions. This list does not confirm which services are active.</p>
+            )}
+            {filteredSubscriptions.length > 0
+              ? <SubscriptionList subscriptions={filteredSubscriptions} />
+              : <p className="panel-note">{data.subscriptions.length === 0
+                ? "No subscriptions detected yet." : "No subscriptions in this category."}</p>}
+          </section>
+
+          <div className="subscription-information">
             <details className="support-details">
               <summary>How we estimate spending <Icon name="chevron" size={18} /></summary>
               <div className="method-copy">
                 <p>We estimate spending from recurring payments. For annual charges, we divide by 12 to estimate the monthly cost.</p>
-                <p>Payment history helps identify patterns. A missing payment does not confirm cancellation.</p>
+                <p>Needs review means there is not enough evidence of an ongoing pattern. Possibly stopped means an expected payment was not observed. Historical means no payments have been observed for an extended period. Neither status confirms cancellation.</p>
+                <p>Amounts in the list show the latest observed recurring price, including for historical subscriptions.</p>
                 {data.source.referenceDate && <p>Data through {formatDate(data.source.referenceDate)}.</p>}
               </div>
             </details>
-            {currentSpend.length > 0 && <SpendBreakdown subscriptions={currentSpend} />}
             {data.source.isSynthetic && (
               <details className="support-details">
                 <summary>Data information <Icon name="chevron" size={18} /></summary>
@@ -130,18 +151,6 @@ function App() {
                 </div>
               </details>
             )}
-          </aside>
-
-          <div className="subscription-groups">
-            {statusGroups.map(({ status, description, subscriptions }) => (
-              <details className="support-details subscription-group" key={status}>
-                <summary>{statusLabels[status]} <span className="group-count">({subscriptions.length})</span><Icon name="chevron" size={18} /></summary>
-                {description && <p className="group-description">{description}</p>}
-                {subscriptions.length > 0
-                  ? <SubscriptionList subscriptions={subscriptions} />
-                  : <p className="group-description">No subscriptions in this group.</p>}
-              </details>
-            ))}
           </div>
         </div>
       </div>

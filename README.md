@@ -6,13 +6,13 @@ The app estimates monthly and annual subscription spending, highlights sustained
 
 ## How it works
 
-Seven SQL tasks in a Databricks Lakeflow Job turn synthetic transactions into Gold subscription and insight tables. SQL cleans transactions and detects recurring payments. Databricks AI Functions classify recurring series, and a cache reuses previous results. A local Node API reads Gold for the React app.
+Eight SQL tasks in a Databricks Lakeflow Job turn synthetic transactions into Gold subscription and insight tables. SQL cleans transactions and detects recurring payments. Databricks AI Functions classify payment types and categorize recognized subscription services, with results cached separately. A local Node API reads Gold for the React app.
 
 The validated demo contains 2,000 transactions, 11 detected subscription series, and seven insights. Five likely active subscriptions contribute an estimated **535 SEK per month**.
 
 ## Refresh the demo data
 
-Open [team-sparbanken-subscription-monitor](https://dbc-7762bf3e-da12.cloud.databricks.com/?o=7474658283989058#job/366541473874352) in **Jobs & Pipelines** and select **Run now**. The current default allows up to five pending classifications. For a cache-only refresh, select **Run now with different parameters** and set `max_ai_calls` to `0`. See the [implementation notes](docs/IMPLEMENTATION_PLAN.md) for Job settings and pipeline details.
+Open [team-sparbanken-subscription-monitor](https://dbc-7762bf3e-da12.cloud.databricks.com/?o=7474658283989058#job/366541473874352) in **Jobs & Pipelines** and select **Run now**. For a cache-only refresh, select **Run now with different parameters** and set both `max_ai_calls` and `max_category_ai_calls` to `0`. See the [implementation notes](docs/IMPLEMENTATION_PLAN.md) for the separate call limits.
 
 ## Run the frontend
 

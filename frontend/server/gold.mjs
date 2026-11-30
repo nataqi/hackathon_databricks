@@ -18,6 +18,7 @@ const subscriptionFields = {
   ...commonFields,
   id: "recurring_series_id",
   currency: "currency",
+  category: "subscription_category",
   firstObservedDate: "first_observed_payment_date",
   currentPaymentAmountSek: "current_payment_amount_sek",
   previousStableAmountSek: "previous_stable_amount_sek",
@@ -47,6 +48,7 @@ const numericFields = new Set([
 const booleanFields = new Set(["isProvisional", "includeInCurrentSpend"]);
 
 function mapValue(field, value) {
+  if (field === "category") return typeof value === "string" && value.trim() ? value.trim() : "Other";
   if (value === null) return null;
   if (numericFields.has(field)) {
     const number = Number(value);
@@ -63,8 +65,9 @@ function mapValue(field, value) {
 }
 
 async function readTable(request, warehouseId, table, fields, orderBy) {
-  const projection = Object.entries(fields).map(([field, column]) => `${column} AS ${field}`);
-  const statement = `SELECT ${projection.join(", ")} FROM ${table} WHERE account_id = :account_id ORDER BY ${orderBy}`;
+  // Read the schema from the result so the API also works before the category rollout.
+  // Only the explicit field allowlist below is exposed to the browser.
+  const statement = `SELECT * FROM ${table} WHERE account_id = :account_id ORDER BY ${orderBy}`;
   const path = "/api/2.0/sql/statements";
   const response = await request(path, {
     method: "POST",
@@ -83,7 +86,7 @@ async function readTable(request, warehouseId, table, fields, orderBy) {
   }
 
   const columns = response.manifest.schema.columns.map(({ name }) => name);
-  if (columns.length !== projection.length || !Object.keys(fields).every((key) => columns.includes(key))) {
+  if (!Object.entries(fields).every(([field, column]) => field === "category" || columns.includes(column))) {
     throw new Error("Unexpected Gold result schema");
   }
 
@@ -91,7 +94,9 @@ async function readTable(request, warehouseId, table, fields, orderBy) {
   let chunk = response.result;
   while (chunk) {
     for (const row of chunk.data_array ?? []) {
-      rows.push(Object.fromEntries(columns.map((field, index) => [field, mapValue(field, row[index])])));
+      rows.push(Object.fromEntries(Object.entries(fields).map(([field, column]) => [
+        field, mapValue(field, row[columns.indexOf(column)]),
+      ])));
     }
     if (chunk.next_chunk_index == null) break;
     chunk = await request(`${path}/${encodeURIComponent(response.statement_id)}/result/chunks/${chunk.next_chunk_index}`);

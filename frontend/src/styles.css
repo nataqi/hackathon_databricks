@@ -269,3 +269,31 @@ details[open] > summary > .icon { transform: rotate(180deg); }
   .main-tabs button { padding-inline: .15rem; }
   .merchant-mark { display: none; }
 }
+
+/* Subscriptions: one spending summary followed by a flat, scannable list. */
+.subscriptions-overview { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.spending-overview .summary-card { padding: 1.5rem 2rem; }
+.spending-overview .summary-amounts { gap: 2rem; margin-block: 1rem; max-width: 44rem; }
+.spending-overview .summary-amounts > div + div { border-left: 1px solid #ffffff40; padding-left: 2rem; }
+.spending-overview .summary-amounts dd { font-size: clamp(1.65rem, 3.5vw, 2.75rem); letter-spacing: -.035em; }
+.subscription-list { list-style: none; margin: 0; padding: 0; gap: 0; border: 1px solid var(--line); border-radius: var(--radius); background: white; }
+.subscription-row { display: flex; align-items: center; gap: .85rem; padding: .8rem 1.25rem; }
+.subscription-row + .subscription-row { border-top: 1px solid var(--line); }
+.subscription-service { flex: 1; min-width: 0; }
+.subscription-price { flex: none; text-align: right; font-variant-numeric: tabular-nums; }
+.subscription-price span { display: block; margin-top: .15rem; color: var(--muted); font-size: .8rem; }
+.subscription-information { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; align-items: start; }
+.subscription-information .support-details { background: transparent; }
+@media (max-width: 35rem) {
+  .spending-overview .summary-card { padding: 1.2rem; }
+  .spending-overview .summary-amounts { gap: .8rem; }
+  .spending-overview .summary-amounts dd { font-size: clamp(1.4rem, 7vw, 2rem); }
+  .spending-overview .summary-amounts > div + div { padding-left: .8rem; }
+  .subscription-row { padding: .75rem; gap: .6rem; }
+  .subscription-information { grid-template-columns: 1fr; }
+}
+
+.category-filters { flex-wrap: nowrap; overflow-x: auto; padding: 4px; margin: -4px -4px .6rem; }
+.category-filters button { flex: none; border-radius: 999px; padding-inline: .8rem; }
+.subscription-scope { color: var(--muted); font-size: .8rem; line-height: 1.5; margin-bottom: .65rem; }
+.subscription-row .merchant-mark { display: grid; }

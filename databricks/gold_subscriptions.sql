@@ -10,15 +10,20 @@ WITH settings AS (
         ('quarterly', 0,  3, 21,  4),
         ('annual',    0, 12, 45,  1)
     AS schedule(frequency, cycle_days, cycle_months, grace_days, payments_per_year)
+), normalized AS (
+    SELECT series.*, settings.reference_date, settings.prompt_version,
+        COALESCE(NULLIF(TRIM(REGEXP_REPLACE(
+            REGEXP_REPLACE(UPPER(TRIM(series.representative_description)), r'\s+', ' '),
+            r' (?:P[0-9A-F]{8}|(?:REF|REFERENS)[: ]+[0-9]{6,})$', ''
+        )), ''), '(missing)') AS statement_descriptor
+    FROM team_sparbanken.natalia_schema.resolved_recurring_payment_candidates AS series
+    CROSS JOIN settings
 ), cache_keys AS (
     -- Match the semantic fingerprint in recurring_classification_cache.sql.
-    SELECT series.*, settings.reference_date, settings.prompt_version,
+    SELECT series.*,
         SHA2(CONCAT(
             'Raw statement description: ',
-            COALESCE(NULLIF(TRIM(REGEXP_REPLACE(
-                REGEXP_REPLACE(UPPER(TRIM(series.representative_description)), r'\s+', ' '),
-                r' (?:P[0-9A-F]{8}|(?:REF|REFERENS)[: ]+[0-9]{6,})$', ''
-            )), ''), '(missing)'),
+            series.statement_descriptor,
             '. Payment direction: ', series.direction,
             '. Currency: ', series.currency,
             '. Observed payment frequency: ', series.detected_frequency,
@@ -27,9 +32,13 @@ WITH settings AS (
                             ARRAY_JOIN(SORT_ARRAY(series.source_descriptor_keys), ', '))
                 ELSE ''
             END
-        ), 256) AS input_fingerprint
-    FROM team_sparbanken.natalia_schema.resolved_recurring_payment_candidates AS series
-    CROSS JOIN settings
+        ), 256) AS input_fingerprint,
+        -- Match the service input in subscription_category_cache.sql.
+        SHA2(TO_JSON(NAMED_STRUCT(
+            'resolved_name', series.merchant_group_key, 'statement_descriptor', series.statement_descriptor,
+            'resolved_descriptors', SORT_ARRAY(series.source_descriptor_keys)
+        )), 256) AS category_input_fingerprint
+    FROM normalized AS series
 ), latest_cache AS (
     SELECT *
     FROM team_sparbanken.natalia_schema.recurring_classification_cache
@@ -95,7 +104,7 @@ WITH settings AS (
 ), subscriptions AS (
     SELECT
         series.recurring_series_id, series.merchant_id, series.account_id,
-        series.merchant_group_key AS merchant_display_name, series.currency,
+        series.merchant_group_key AS merchant_display_name, series.currency, series.category_input_fingerprint,
         series.detected_frequency AS payment_frequency, series.reference_date,
         summary.first_observed_payment_date, summary.last_observed_payment_date, summary.observed_payments,
         summary.last_payment_amount_sek,
@@ -133,9 +142,17 @@ WITH settings AS (
         END AS subscription_status,
         observed_payments < 3 OR recurrence_confidence = 'low' OR NOT price_is_stable AS is_provisional
     FROM subscriptions
+), latest_category AS (
+    SELECT merchant_id, input_fingerprint, subscription_category
+    FROM team_sparbanken.natalia_schema.subscription_category_cache
+    WHERE taxonomy_version = 'service-v1'
+    QUALIFY ROW_NUMBER() OVER (
+        PARTITION BY merchant_id, input_fingerprint ORDER BY classified_at DESC
+    ) = 1
 )
 SELECT
-    recurring_series_id, merchant_id, account_id, merchant_display_name, currency,
+    recurring_series_id, status.merchant_id, account_id, merchant_display_name, currency,
+    COALESCE(category.subscription_category, 'Other') AS subscription_category,
     payment_frequency, reference_date, first_observed_payment_date, last_observed_payment_date,
     observed_payments, expected_next_payment_date, last_payment_amount_sek, current_payment_amount_sek,
     price_is_stable, price_payment_count, price_first_observed_date, previous_stable_amount_sek,
@@ -143,5 +160,8 @@ SELECT
     CAST(current_payment_amount_sek * payments_per_year AS DECIMAL(16, 2)) AS estimated_annual_cost_sek,
     subscription_status, is_provisional,
     subscription_status = 'likely_active' AND NOT is_provisional AS include_in_current_spend,
-    recurrence_confidence, ai_confidence, prompt_version, input_fingerprint, classification_cached_at
-FROM status;
+    recurrence_confidence, ai_confidence, prompt_version, status.input_fingerprint, classification_cached_at
+FROM status
+LEFT JOIN latest_category AS category
+  ON status.merchant_id = category.merchant_id
+ AND status.category_input_fingerprint = category.input_fingerprint;

@@ -10,6 +10,7 @@ export interface GoldSubscription {
   id: string;
   merchant: string;
   currency: "SEK";
+  category: string;
   frequency: PaymentFrequency;
   referenceDate: string;
   firstObservedDate: string;
