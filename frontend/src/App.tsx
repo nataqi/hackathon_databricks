@@ -15,6 +15,12 @@ const tabs = [
 
 type TabId = (typeof tabs)[number]["id"];
 
+function categoryLabel(value: unknown): string {
+  if (typeof value !== "string") return "Other";
+  const label = value.trim();
+  return !label || /^(unknown|unclassified|other)$/i.test(label) ? "Other" : label;
+}
+
 const statusOrder = { likely_active: 0, uncertain: 1, possibly_stopped: 2, historical: 3 };
 
 function SubscriptionList({ subscriptions }: { subscriptions: GoldSubscription[] }) {
@@ -30,7 +36,7 @@ function SubscriptionList({ subscriptions }: { subscriptions: GoldSubscription[]
 function App() {
   const [data, setData] = useState<MonitorData | null>(null);
   const [error, setError] = useState(false);
-  const [selectedCategory, setSelectedCategory] = useState("All");
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<TabId>("subscriptions");
 
   useEffect(() => {
@@ -63,13 +69,15 @@ function App() {
   const currentSpend = data.subscriptions.filter(
     (item) => item.status === "likely_active" && item.includeInCurrentSpend && !item.isProvisional,
   );
-  const sortedSubscriptions = [...data.subscriptions].sort(
+  const sortedSubscriptions = data.subscriptions.map((item) => ({
+    ...item, category: categoryLabel(item.category),
+  })).sort(
     (a, b) => statusOrder[a.status] - statusOrder[b.status],
   );
-  const categories = [...new Set(data.subscriptions.map((item) => item.category))].sort(
+  const categories = [...new Set(sortedSubscriptions.map((item) => item.category))].sort(
     (a, b) => a === "Other" ? 1 : b === "Other" ? -1 : a.localeCompare(b, "en"),
   );
-  const filteredSubscriptions = selectedCategory === "All"
+  const filteredSubscriptions = selectedCategory === null
     ? sortedSubscriptions
     : sortedSubscriptions.filter((item) => item.category === selectedCategory);
   const monthlyTotal = currentSpend.reduce((sum, item) => sum + item.estimatedMonthlyCostSek, 0);
@@ -108,21 +116,26 @@ function App() {
                 <div><dt>Per month</dt><dd>{formatSek(monthlyTotal)}</dd></div>
                 <div><dt>Per year</dt><dd>{formatSek(annualTotal)}</dd></div>
               </dl>
-              <p>Based on likely active subscriptions. Subscriptions needing review are excluded.</p>
+              <p>Across all categories, based on likely active subscriptions. Subscriptions needing review are excluded.</p>
             </div>
           </section>
 
           <section aria-label="Detected services">
-            {categories.length > 1 && (
+            {categories.length > 0 && (
               <div className="filter-tabs category-filters" role="group" aria-label="Filter subscriptions by category">
-                {["All", ...categories].map((category) => (
+                <button type="button" aria-pressed={selectedCategory === null}
+                  onClick={() => setSelectedCategory(null)}>All</button>
+                {categories.map((category) => (
                   <button type="button" key={category} aria-pressed={selectedCategory === category}
                     onClick={() => setSelectedCategory(category)}>{category}</button>
                 ))}
               </div>
             )}
             {data.subscriptions.length > 0 && (
-              <p className="subscription-scope">Latest observed payments, including past subscriptions. This list does not confirm which services are active.</p>
+              <p className="subscription-scope" role="status" aria-atomic="true">
+                {selectedCategory !== null && <strong>{filteredSubscriptions.length} of {data.subscriptions.length} subscriptions shown. </strong>}
+                Latest observed payments, including past subscriptions. This list does not confirm which services are active.
+              </p>
             )}
             {filteredSubscriptions.length > 0
               ? <SubscriptionList subscriptions={filteredSubscriptions} />
