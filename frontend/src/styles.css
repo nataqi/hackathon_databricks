@@ -317,11 +317,8 @@ details[open] > summary > .icon { transform: rotate(180deg); }
 .subscription-service { flex: 1; min-width: 0; }
 .subscription-price { flex: none; text-align: right; font-variant-numeric: tabular-nums; }
 .subscription-price span { display: block; margin-top: .15rem; color: var(--muted); font-size: .8rem; }
-.subscription-information { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; align-items: start; }
-.subscription-information .support-details { background: transparent; }
 @media (max-width: 35rem) {
   .subscription-row { padding: .75rem; gap: .6rem; }
-  .subscription-information { grid-template-columns: 1fr; }
 }
 
 .category-filters { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; padding: 4px; margin: -4px -4px .6rem; }

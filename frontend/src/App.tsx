@@ -1,12 +1,10 @@
 import { useEffect, useState, type KeyboardEvent } from "react";
 import { InsightsPanel } from "./components/InsightsPanel";
-import { Icon } from "./components/Icon";
 import { SavingsSimulator } from "./components/SavingsSimulator";
 import { SpendingSummary } from "./components/SpendingSummary";
 import { SubscriptionCard } from "./components/SubscriptionCard";
 import { getMonitorData } from "./data/subscriptionRepository";
 import type { GoldInsight, GoldSubscription, MonitorData } from "./types";
-import { formatDate } from "./utils/format";
 
 const tabs = [
   { id: "insights", label: "Insights" },
@@ -172,29 +170,6 @@ function App() {
               : <p className="panel-note">{data.subscriptions.length === 0
                 ? "No subscriptions detected yet." : "No subscriptions in this category."}</p>}
           </section>
-
-          <div className="subscription-information">
-            <details className="support-details">
-              <summary>How we estimate spending <Icon name="chevron" size={18} /></summary>
-              <div className="method-copy">
-                <p>We estimate spending from recurring payments. For annual charges, we divide by 12 to estimate the monthly cost.</p>
-                <p>Needs review means there is not enough evidence of an ongoing pattern. Possibly stopped means an expected payment was not observed. Historical means no payments have been observed for an extended period. Neither status confirms cancellation.</p>
-                <p>Amounts in the list show the latest observed recurring price, including for historical subscriptions.</p>
-                {data.source.referenceDate && <p>Data through {formatDate(data.source.referenceDate)}.</p>}
-              </div>
-            </details>
-            {data.source.isSynthetic && (
-              <details className="support-details">
-                <summary>Data information <Icon name="chevron" size={18} /></summary>
-                <div className="method-copy">
-                  <p>{data.source.mode === "snapshot"
-                    ? "This demo uses an offline snapshot of one synthetic account."
-                    : "This demo reads current results for one synthetic account from Databricks."}</p>
-                  <p>The payments and subscriptions shown are for demonstration only.</p>
-                </div>
-              </details>
-            )}
-          </div>
         </div>
       </div>
 
