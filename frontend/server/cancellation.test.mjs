@@ -58,3 +58,67 @@ test("cancellation returns only verified guidance, supports polling and keeps un
   const result = await send("user", null, start.data.chatId);
   assert.deepEqual(result, { status: 200, data: { cancellation: cancellationProvider("SPOTIFY") } });
 });
+
+test("verified public guidance is reused for ten minutes without sliding expiry or bypassing sign-in", async () => {
+  let now = 0;
+  let calls = 0;
+  let answer = cancellationProvider("SPOTIFY").url;
+  const handler = createGenieHandler({
+    env: { GENIE_ONE_WORKSPACE_HOST: "https://workspace.example" }, cancellation: true, clock: () => now,
+    one: () => ({
+      async lookupCancellation() {
+        calls++;
+        return { status: "completed", conversation_id: `c${calls}`, response_id: "r", final_answer: answer };
+      },
+    }),
+  });
+  async function send(user = "user", merchant = "SPOTIFY") {
+    const req = Readable.from([JSON.stringify({ merchant })]);
+    req.method = "POST";
+    req.headers = { "x-forwarded-user": user, "content-type": "application/json" };
+    const reply = {};
+    await handler(req, {
+      writeHead(status) { reply.status = status; }, end(value) { reply.data = JSON.parse(value); },
+    }, new URL("https://app/api/cancellation"));
+    return reply;
+  }
+  assert.equal((await send()).data.cancellation.url, answer);
+  assert.equal(calls, 1);
+  now = 9 * 60_000;
+  assert.equal((await send("another-user", " spotify ")).data.cancellation.url, answer);
+  assert.equal(calls, 1);
+  assert.equal((await send("")).status, 401);
+  assert.equal((await send("user", "NETFLIX BOOK STORE")).data.cancellation, null);
+  assert.equal(calls, 1);
+  now = 10 * 60_000;
+  answer = "https://support.spotify.com.evil.example/se/article/cancel-premium/";
+  assert.equal((await send()).data.cancellation, null);
+  assert.equal(calls, 2);
+  assert.equal((await send()).data.cancellation, null);
+  assert.equal(calls, 3); // Unverified results never populate the cache.
+});
+
+test("polling cannot keep verified cancellation guidance alive beyond its fixed TTL", async () => {
+  let now = 0;
+  const handler = createGenieHandler({
+    env: { GENIE_ONE_WORKSPACE_HOST: "https://workspace.example" }, cancellation: true, clock: () => now,
+    one: () => ({
+      async lookupCancellation() { return { status: "in_progress", conversation_id: "c", response_id: "r" }; },
+      async poll() { return { status: "completed", final_answer: cancellationProvider("SPOTIFY").url }; },
+    }),
+  });
+  async function send(chatId) {
+    const req = Readable.from(chatId ? [] : [JSON.stringify({ merchant: "SPOTIFY" })]);
+    req.method = chatId ? "GET" : "POST";
+    req.headers = { "x-forwarded-user": "user", "content-type": "application/json" };
+    const reply = {};
+    const url = new URL("https://app/api/cancellation");
+    if (chatId) url.searchParams.set("chat", chatId);
+    await handler(req, { writeHead(status) { reply.status = status; }, end(value) { reply.data = JSON.parse(value); } }, url);
+    return reply;
+  }
+  const start = await send();
+  assert.equal((await send(start.data.chatId)).status, 200);
+  now = 10 * 60_000;
+  assert.equal((await send(start.data.chatId)).status, 410);
+});

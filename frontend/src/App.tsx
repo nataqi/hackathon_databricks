@@ -15,6 +15,8 @@ const tabs = [
   { id: "ask-ai", label: "Ask AI" },
 ] as const;
 
+const visibleTabs = tabs.filter((tab) => tab.id !== "savings");
+
 type TabId = (typeof tabs)[number]["id"];
 
 function categoryLabel(value: unknown): string {
@@ -48,14 +50,14 @@ function App() {
   function handleTabKey(event: KeyboardEvent<HTMLButtonElement>, index: number) {
     let next: number;
     switch (event.key) {
-      case "ArrowRight": next = (index + 1) % tabs.length; break;
-      case "ArrowLeft": next = (index + tabs.length - 1) % tabs.length; break;
+      case "ArrowRight": next = (index + 1) % visibleTabs.length; break;
+      case "ArrowLeft": next = (index + visibleTabs.length - 1) % visibleTabs.length; break;
       case "Home": next = 0; break;
-      case "End": next = tabs.length - 1; break;
+      case "End": next = visibleTabs.length - 1; break;
       default: return;
     }
     event.preventDefault();
-    const tab = tabs[next];
+    const tab = visibleTabs[next];
     setActiveTab(tab.id);
     document.getElementById(`tab-${tab.id}`)?.focus();
   }
@@ -92,7 +94,7 @@ function App() {
       </header>
 
       <div className="main-tabs" role="tablist" aria-label="My subscriptions">
-        {tabs.map(({ id, label }, index) => (
+        {visibleTabs.map(({ id, label }, index) => (
           <button
             aria-controls={`panel-${id}`}
             aria-selected={activeTab === id}
@@ -133,11 +135,8 @@ function App() {
                 ))}
               </div>
             )}
-            {data.subscriptions.length > 0 && (
-              <p className="subscription-scope" role="status" aria-atomic="true">
-                {selectedCategory !== null && <strong>{filteredSubscriptions.length} of {data.subscriptions.length} subscriptions shown. </strong>}
-                Latest observed payments, including past subscriptions. This list does not confirm which services are active.
-              </p>
+            {selectedCategory !== null && (
+              <p className="subscription-scope" role="status">{filteredSubscriptions.length} of {data.subscriptions.length} subscriptions shown.</p>
             )}
             {filteredSubscriptions.length > 0
               ? <SubscriptionList subscriptions={filteredSubscriptions} />

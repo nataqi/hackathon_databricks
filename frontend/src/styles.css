@@ -318,41 +318,70 @@ details[open] > summary > .icon { transform: rotate(180deg); }
 .subscription-scope { color: var(--muted); font-size: .8rem; line-height: 1.5; margin-bottom: .65rem; }
 .subscription-row .merchant-mark { display: grid; }
 
-.subscription-row { flex-wrap: wrap; }
-.subscription-actions { position: relative; flex: none; }
-.subscription-actions summary, .subscription-actions-menu button {
-  cursor: pointer;
+.subscription-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; column-gap: .85rem; row-gap: .65rem; }
+.subscription-actions { position: relative; }
+.subscription-actions > summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .3rem;
+  min-height: 40px;
+  padding: .45rem .65rem;
+  border: 1px solid #b8cec5;
+  border-radius: .55rem;
+  background: white;
   color: var(--green);
   font-size: .85rem;
-  padding: .5rem;
+  font-weight: 600;
 }
+.subscription-actions > summary:hover, .subscription-actions[open] > summary { background: var(--green-pale); border-color: #8db6a8; }
+.subscription-actions > summary > .icon { color: currentColor; margin: 0; }
 .subscription-actions-menu {
   position: absolute;
   right: 0;
+  top: calc(100% + .3rem);
   z-index: 1;
-  min-width: max-content;
+  min-width: 10rem;
+  padding: .25rem;
   border: 1px solid var(--line);
   border-radius: .6rem;
   background: white;
   box-shadow: 0 3px 12px #163a2720;
 }
-.subscription-actions-menu button { border: 0; border-radius: inherit; background: white; }
+.subscription-actions-menu button { display: block; width: 100%; min-height: 44px; padding: .5rem .65rem; border: 0; border-radius: .35rem; background: white; color: var(--green); text-align: left; font-size: .85rem; }
 .subscription-actions-menu button:hover { background: var(--green-pale); }
+.subscription-actions-menu button:disabled { opacity: .6; cursor: wait; }
 .cancellation-panel {
-  flex: 0 0 100%;
-  display: grid;
-  justify-items: start;
-  gap: .45rem;
-  padding: .7rem .85rem;
-  border-radius: .6rem;
-  background: var(--green-pale);
+  grid-column: 1 / -1;
+  padding: .65rem .75rem;
+  border-left: 2px solid #a8c9bc;
+  border-radius: .35rem;
+  background: #f0f6f3;
   font-size: .875rem;
+  line-height: 1.45;
 }
-.cancellation-panel small { color: var(--muted); }
-.cancellation-panel a {
-  padding: .55rem .75rem;
-  border-radius: .5rem;
+.cancellation-links { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .35rem .75rem; margin-top: .5rem; }
+.cancellation-links small { color: var(--muted); overflow-wrap: anywhere; }
+.cancellation-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: .45rem .65rem;
+  border-radius: .45rem;
   background: var(--green);
   color: white;
   font-weight: 600;
+  font-size: .8rem;
+  text-decoration: none;
+}
+.cancellation-links a:hover { background: #073d32; }
+@media (max-width: 35rem) {
+  .subscription-row { grid-template-columns: auto minmax(0, 1fr) auto; gap: .5rem .65rem; }
+  .subscription-row .merchant-mark { grid-area: 1 / 1; }
+  .subscription-service { grid-area: 1 / 2 / 2 / 4; overflow-wrap: anywhere; }
+  .subscription-price { grid-area: 2 / 2; }
+  .subscription-actions { grid-area: 2 / 3; }
+  .subscription-actions > summary { min-height: 44px; }
+  .cancellation-panel { padding: .55rem .65rem; }
+  .cancellation-links a { min-height: 44px; }
 }

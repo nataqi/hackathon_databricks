@@ -3,6 +3,7 @@ import { connectToDatabricks } from "./databricks.mjs";
 import { createGenieOne, genieOneAnswer } from "./genie-one.mjs";
 import { cancellationProvider, verifiedCancellation } from "./cancellation.mjs";
 
+const cancellationCacheLifetime = 10 * 60_000;
 const sessionLifetime = 30 * 60_000;
 const pendingStates = new Set([
   "SUBMITTED", "FETCHING_METADATA", "FILTERING_CONTEXT", "ASKING_AI", "PENDING_WAREHOUSE", "EXECUTING_QUERY",
@@ -68,8 +69,9 @@ async function readAnswer(request, path, attachments) {
   return { text: text.join("\n\n"), queries };
 }
 
-export function createGenieHandler({ env = process.env, connect = connectToDatabricks, one = createGenieOne, cancellation = false } = {}) {
+export function createGenieHandler({ env = process.env, connect = connectToDatabricks, one = createGenieOne, cancellation = false, clock = Date.now } = {}) {
   const sessions = new Map();
+  const cancellationCache = new Map();
   const useOne = cancellation || env.ASK_AI_BACKEND === "genie-one";
   return async (req, res, url) => {
     if (req.method !== "GET" && req.method !== "POST") {
@@ -85,9 +87,12 @@ export function createGenieHandler({ env = process.env, connect = connectToDatab
     if (useOne ? !env.GENIE_ONE_WORKSPACE_HOST : !env.DATABRICKS_GENIE_SPACE_ID) {
       return json(res, 503, { error: "Genie is not configured." });
     }
-    const now = Date.now();
+    const now = clock();
     for (const [id, session] of sessions) {
       if (session.expiresAt <= now) sessions.delete(id);
+    }
+    for (const [key, entry] of cancellationCache) {
+      if (entry.expiresAt <= now) cancellationCache.delete(key);
     }
     const body = req.method === "POST" ? await readQuestion(req, cancellation) : null;
     if (req.method === "POST" && (!body || (cancellation && body.chatId != null))) {
@@ -95,6 +100,12 @@ export function createGenieHandler({ env = process.env, connect = connectToDatab
     }
     const provider = cancellation && body ? cancellationProvider(body.question) : undefined;
     if (cancellation && body && !provider) return json(res, 200, { cancellation: null });
+    if (provider) {
+      const cached = cancellationCache.get(provider.url);
+      // Cache only public, allowlisted guidance. Recheck the allowlist without extending TTL.
+      const verified = cached && verifiedCancellation(provider, cached.result.url);
+      if (verified) return json(res, 200, { cancellation: verified });
+    }
     const chatId = req.method === "POST" ? body.chatId ?? randomUUID() : url.searchParams.get("chat");
     let session = sessions.get(chatId);
     if (!session && body && body.chatId == null) {
@@ -106,7 +117,13 @@ export function createGenieHandler({ env = process.env, connect = connectToDatab
     session.expiresAt = now + sessionLifetime;
     if (session.busy) return json(res, 409, { error: "This chat already has a request in progress." });
     if (body && session.messageId && !session.result) return json(res, 409, { error: "Wait for the current answer before sending a follow-up." });
-    if (!body && session.result) return json(res, 200, session.result);
+    if (!body && session.result) {
+      if (cancellation && session.result.cancellation && session.verifiedUntil <= now) {
+        sessions.delete(chatId);
+        return json(res, 410, { error: "These instructions need a fresh check. Choose How to cancel again." });
+      }
+      return json(res, 200, session.result);
+    }
     if (!body && !session.messageId) return json(res, 404, { error: "There is no question to check." });
 
     session.busy = true;
@@ -128,6 +145,12 @@ export function createGenieHandler({ env = process.env, connect = connectToDatab
           const answer = genieOneAnswer(state);
           if (cancellation && state.status === "completed") {
             session.result = { cancellation: verifiedCancellation(session.provider, answer.text) };
+            if (session.result.cancellation) {
+              session.verifiedUntil = clock() + cancellationCacheLifetime;
+              cancellationCache.set(session.provider.url, {
+                result: session.result.cancellation, expiresAt: session.verifiedUntil,
+              });
+            }
           } else if (!cancellation && (state.status === "completed" || (state.status === "incomplete" && answer.text))) {
             session.result = { answer };
           } else {
@@ -138,6 +161,7 @@ export function createGenieHandler({ env = process.env, connect = connectToDatab
               : "Genie One couldn’t complete the answer. Try rephrasing the question." };
           }
         }
+        if (body && cancellation && session.result) return json(res, 200, session.result);
         if (body) return json(res, 202, { chatId });
         return session.result ? json(res, 200, session.result) : json(res, 202, { status: "IN_PROGRESS" });
       }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import { Icon } from "./Icon";
 import type { GoldSubscription } from "../types";
-import { displayMerchantName, formatSek, frequencyLabel } from "../utils/format";
+import { displayMerchantName, formatSek } from "../utils/format";
 
 type Cancellation = { name: string; url: string; description: string; partner?: string };
 type Lookup = { status: "loading" | "unverified" | "error" } | { status: "found"; result: Cancellation };
@@ -59,23 +60,28 @@ export function SubscriptionCard({ subscription }: { subscription: GoldSubscript
       </div>
       <div className="subscription-price">
         <strong>{formatSek(subscription.currentPaymentAmountSek)}</strong>
-        <span>{frequencyLabel(subscription.frequency)}</span>
       </div>
-      <details className="subscription-actions" ref={menu}>
-        <summary aria-label={`Actions for ${name}`} ref={summary}>Actions</summary>
+      <details className="subscription-actions" ref={menu} onKeyDown={(event) => {
+        if (event.key === "Escape" && menu.current?.open) {
+          menu.current.open = false;
+          summary.current?.focus();
+        }
+      }}>
+        <summary aria-label={`Actions for ${name}`} ref={summary}>Actions <Icon name="chevron" size={16} /></summary>
         <div className="subscription-actions-menu">
           <button type="button" disabled={lookup?.status === "loading"} onClick={() => void findCancellation()}>How to cancel</button>
         </div>
       </details>
-      {lookup && <div className="cancellation-panel" role="status" aria-busy={lookup.status === "loading"}>
+      {lookup && <div className="cancellation-panel" role="status" aria-label={`Cancellation instructions for ${name}`} aria-busy={lookup.status === "loading"}>
         {lookup.status === "loading" && <p>Looking for official instructions…</p>}
         {lookup.status === "unverified" && <p>We couldn't verify an official cancellation page for this subscription.</p>}
         {lookup.status === "error" && <p>We couldn’t look up cancellation instructions right now. Please try again.</p>}
         {lookup.status === "found" && <>
-          <strong>{lookup.result.name}</strong>
           <p>{lookup.result.description} {lookup.result.partner}</p>
-          <small>{new URL(lookup.result.url).hostname}</small>
-          <a href={lookup.result.url} target="_blank" rel="noopener noreferrer">Open official cancellation instructions</a>
+          <div className="cancellation-links">
+            <small>{new URL(lookup.result.url).hostname}</small>
+            <a href={lookup.result.url} target="_blank" rel="noopener noreferrer">Open official cancellation instructions</a>
+          </div>
         </>}
       </div>}
     </li>

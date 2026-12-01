@@ -39,6 +39,10 @@ The taxonomy is Music, Video & Entertainment, Health & Fitness, Software & Produ
 
 Gold stores `subscription_category`, which the Node API returns as `category`. The first successful category run cached 11 results. The unchanged rerun made zero category calls. Offline labels can differ from live results. The bundled snapshot labels `MAX.COM` as Video & Entertainment, while the validated live run classified it as Other.
 
+## Cancellation guidance
+
+Subscription actions show cancellation guidance inline. Genie One searches public provider help pages; the server returns only the exact allowlisted HTTPS origin and article path. Successful verified public guidance is cached in memory for ten minutes with a fixed expiry, then checked through Genie One again. Cache hits still require authentication and recheck the URL allowlist. Errors and unverified results are not cached. The cache holds no account data, is lost on restart, and does not change Ask AI or the SQL pipeline. Cold lookups still depend on Genie One search latency.
+
 ## Scope and limitations
 
 - The application runs locally. There is no Databricks Apps deployment. `frontend/app.yaml` and `frontend/databricks.yml` contain configuration for a possible future deployment.
