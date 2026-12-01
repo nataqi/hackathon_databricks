@@ -7,6 +7,7 @@ import { createGenieHandler } from "./genie.mjs";
 
 const dist = new URL("../dist/", import.meta.url);
 const genie = createGenieHandler();
+const cancellation = createGenieHandler({ cancellation: true });
 const mime = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
@@ -16,13 +17,17 @@ const mime = {
 const server = createServer(async (req, res) => {
   const path = req.url?.split("?")[0];
   res.setHeader("X-Content-Type-Options", "nosniff");
-  if (path === "/api/genie") {
+  if (path === "/api/genie" || path === "/api/cancellation") {
     try {
-      await genie(req, res, new URL(req.url, "http://localhost"));
+      await (path === "/api/genie" ? genie : cancellation)(req, res, new URL(req.url, "http://localhost"));
     } catch (error) {
       console.error("Could not handle Genie request:", error.message);
-      if (!res.headersSent) res.writeHead(500);
-      res.end();
+      if (!res.headersSent) {
+        res.writeHead(500, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+        res.end(JSON.stringify({ error: "Ask AI couldn’t process the request. Try again." }));
+      } else {
+        res.end();
+      }
     }
     return;
   }

@@ -4,7 +4,7 @@ import { promisify } from "node:util";
 const exec = promisify(execFile);
 let managedToken;
 
-async function getToken(host, env) {
+export async function getToken(host, env) {
   if (!env.DATABRICKS_CLIENT_ID || !env.DATABRICKS_CLIENT_SECRET) {
     throw new Error("Databricks OAuth client credentials are missing");
   }

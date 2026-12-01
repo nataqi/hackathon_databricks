@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { connectToDatabricks } from "./databricks.mjs";
+import { createGenieOne, genieOneAnswer } from "./genie-one.mjs";
+import { cancellationProvider, verifiedCancellation } from "./cancellation.mjs";
 
 const sessionLifetime = 30 * 60_000;
 const pendingStates = new Set([
@@ -11,7 +13,7 @@ function json(res, status, data) {
   res.end(JSON.stringify(data));
 }
 
-async function readQuestion(req) {
+async function readQuestion(req, cancellation) {
   if (req.headers["content-type"]?.split(";")[0] !== "application/json") return null;
   let body = "";
   for await (const chunk of req.iterator({ destroyOnReturn: false })) {
@@ -23,8 +25,9 @@ async function readQuestion(req) {
   }
   try {
     const data = JSON.parse(body);
-    const question = typeof data?.question === "string" ? data.question.trim() : "";
-    if (!question || question.length > 1000) return null;
+    const raw = cancellation ? data?.merchant : data?.question;
+    const question = typeof raw === "string" ? raw.trim() : "";
+    if (!question || question.length > (cancellation ? 120 : 1000)) return null;
     if (data.chatId != null && typeof data.chatId !== "string") return null;
     return { question, chatId: data.chatId };
   } catch {
@@ -65,8 +68,9 @@ async function readAnswer(request, path, attachments) {
   return { text: text.join("\n\n"), queries };
 }
 
-export function createGenieHandler({ env = process.env, connect = connectToDatabricks } = {}) {
+export function createGenieHandler({ env = process.env, connect = connectToDatabricks, one = createGenieOne, cancellation = false } = {}) {
   const sessions = new Map();
+  const useOne = cancellation || env.ASK_AI_BACKEND === "genie-one";
   return async (req, res, url) => {
     if (req.method !== "GET" && req.method !== "POST") {
       res.setHeader("Allow", "GET, POST");
@@ -75,20 +79,27 @@ export function createGenieHandler({ env = process.env, connect = connectToDatab
     const user = req.headers["x-forwarded-user"];
     if (typeof user !== "string" || !user) return json(res, 401, { error: "Sign in to ask Genie." });
     if (req.method === "GET" && !url.searchParams.has("chat")) {
-      return json(res, 200, { user: req.headers["x-forwarded-email"] ?? user });
+      if (cancellation) return json(res, 400, { error: "Select a subscription first." });
+      return json(res, 200, { user: req.headers["x-forwarded-email"] ?? user, backend: useOne ? "genie-one" : "curated" });
     }
-    if (!env.DATABRICKS_GENIE_SPACE_ID) return json(res, 503, { error: "Genie is not configured." });
+    if (useOne ? !env.GENIE_ONE_WORKSPACE_HOST : !env.DATABRICKS_GENIE_SPACE_ID) {
+      return json(res, 503, { error: "Genie is not configured." });
+    }
     const now = Date.now();
     for (const [id, session] of sessions) {
       if (session.expiresAt <= now) sessions.delete(id);
     }
-    const body = req.method === "POST" ? await readQuestion(req) : null;
-    if (req.method === "POST" && !body) return json(res, 400, { error: "Enter a question up to 1,000 characters." });
+    const body = req.method === "POST" ? await readQuestion(req, cancellation) : null;
+    if (req.method === "POST" && (!body || (cancellation && body.chatId != null))) {
+      return json(res, 400, { error: cancellation ? "Select a subscription first." : "Enter a question up to 1,000 characters." });
+    }
+    const provider = cancellation && body ? cancellationProvider(body.question) : undefined;
+    if (cancellation && body && !provider) return json(res, 200, { cancellation: null });
     const chatId = req.method === "POST" ? body.chatId ?? randomUUID() : url.searchParams.get("chat");
     let session = sessions.get(chatId);
     if (!session && body && body.chatId == null) {
       if (sessions.size >= 300) return json(res, 503, { error: "Ask AI is busy. Try again shortly." });
-      session = { user, expiresAt: now + sessionLifetime };
+      session = { user, provider, expiresAt: now + sessionLifetime };
       sessions.set(chatId, session);
     }
     if (!session || session.user !== user) return json(res, 404, { error: "This chat has expired. Start a new chat." });
@@ -100,6 +111,36 @@ export function createGenieHandler({ env = process.env, connect = connectToDatab
 
     session.busy = true;
     try {
+      if (useOne) {
+        session.client ??= one(env);
+        const state = !body
+          ? await session.client.poll(session.conversationId, session.messageId)
+          : provider
+            ? await session.client.lookupCancellation(body.question.trim().toUpperCase(), provider.name, new URL(provider.url).hostname)
+            : await session.client.ask(body.question, session.conversationId);
+        if (body) {
+          if (!state.conversation_id || !state.response_id) throw new Error("Genie One did not return conversation and response IDs");
+          session.conversationId = state.conversation_id;
+          session.messageId = state.response_id;
+          session.result = null;
+        }
+        if (state.status !== "in_progress") {
+          const answer = genieOneAnswer(state);
+          if (cancellation && state.status === "completed") {
+            session.result = { cancellation: verifiedCancellation(session.provider, answer.text) };
+          } else if (!cancellation && (state.status === "completed" || (state.status === "incomplete" && answer.text))) {
+            session.result = { answer };
+          } else {
+            const code = String(state.error?.error_code ?? state.error?.code ?? "").match(/^[\w-]{1,100}$/)?.[0];
+            console.error("Genie One message ended:", state.status, code ?? "");
+            session.result = { error: code?.includes("BUDGET")
+              ? "Genie One has reached its usage limit. Contact your Databricks administrator."
+              : "Genie One couldn’t complete the answer. Try rephrasing the question." };
+          }
+        }
+        if (body) return json(res, 202, { chatId });
+        return session.result ? json(res, 200, session.result) : json(res, 202, { status: "IN_PROGRESS" });
+      }
       const { request } = await connect(env);
       const base = `/api/2.0/genie/spaces/${encodeURIComponent(env.DATABRICKS_GENIE_SPACE_ID)}`;
       const conversation = () => `${base}/conversations/${encodeURIComponent(session.conversationId)}`;
@@ -130,6 +171,9 @@ export function createGenieHandler({ env = process.env, connect = connectToDatab
     } catch (error) {
       if (!session.conversationId) sessions.delete(chatId);
       console.error("Genie request failed:", error.message);
+      if (useOne && /MCP -32007|HTTP (401|403)$/.test(error.message)) {
+        return json(res, 503, { error: "The app cannot access Genie One. Contact your Databricks administrator." });
+      }
       return json(res, 502, { error: "Genie is temporarily unavailable. Try again." });
     } finally {
       session.busy = false;

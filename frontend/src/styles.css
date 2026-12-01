@@ -317,3 +317,42 @@ details[open] > summary > .icon { transform: rotate(180deg); }
 .ask-ai-form button { background: var(--green); color: white; }
 .subscription-scope { color: var(--muted); font-size: .8rem; line-height: 1.5; margin-bottom: .65rem; }
 .subscription-row .merchant-mark { display: grid; }
+
+.subscription-row { flex-wrap: wrap; }
+.subscription-actions { position: relative; flex: none; }
+.subscription-actions summary, .subscription-actions-menu button {
+  cursor: pointer;
+  color: var(--green);
+  font-size: .85rem;
+  padding: .5rem;
+}
+.subscription-actions-menu {
+  position: absolute;
+  right: 0;
+  z-index: 1;
+  min-width: max-content;
+  border: 1px solid var(--line);
+  border-radius: .6rem;
+  background: white;
+  box-shadow: 0 3px 12px #163a2720;
+}
+.subscription-actions-menu button { border: 0; border-radius: inherit; background: white; }
+.subscription-actions-menu button:hover { background: var(--green-pale); }
+.cancellation-panel {
+  flex: 0 0 100%;
+  display: grid;
+  justify-items: start;
+  gap: .45rem;
+  padding: .7rem .85rem;
+  border-radius: .6rem;
+  background: var(--green-pale);
+  font-size: .875rem;
+}
+.cancellation-panel small { color: var(--muted); }
+.cancellation-panel a {
+  padding: .55rem .75rem;
+  border-radius: .5rem;
+  background: var(--green);
+  color: white;
+  font-weight: 600;
+}

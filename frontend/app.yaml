@@ -4,3 +4,7 @@ env:
     valueFrom: sql-warehouse
   - name: DATABRICKS_GENIE_SPACE_ID
     valueFrom: genie-space
+  - name: ASK_AI_BACKEND
+    value: genie-one
+  - name: GENIE_ONE_WORKSPACE_HOST
+    value: https://dbc-7762bf3e-da12.cloud.databricks.com
