@@ -46,8 +46,16 @@ export async function connectToDatabricks(env = process.env) {
     };
   }
 
-  const host = new URL(env.DATABRICKS_HOST ?? "https://invalid");
-  if (!env.DATABRICKS_HOST || host.protocol !== "https:" || host.username || host.password) {
+  const workspaceHost = env.DATABRICKS_HOST?.trim();
+  if (!workspaceHost) throw new Error("The Databricks workspace host is missing");
+  let host;
+  try {
+    host = new URL(workspaceHost.includes("://") ? workspaceHost : `https://${workspaceHost}`);
+  } catch {
+    throw new Error("The Databricks workspace host is invalid");
+  }
+  if (host.protocol !== "https:" || host.username || host.password ||
+      host.pathname !== "/" || host.search || host.hash) {
     throw new Error("A Databricks HTTPS workspace host is required");
   }
   const token = await getToken(host.origin, env);
@@ -60,7 +68,7 @@ export async function connectToDatabricks(env = process.env) {
         redirect: "error",
         signal: AbortSignal.timeout(60_000),
       });
-      if (!response.ok) throw new Error(`Databricks SQL returned HTTP ${response.status}`);
+      if (!response.ok) throw new Error(`Databricks API returned HTTP ${response.status}`);
       return response.json();
     },
   };

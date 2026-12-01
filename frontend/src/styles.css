@@ -295,5 +295,25 @@ details[open] > summary > .icon { transform: rotate(180deg); }
 
 .category-filters { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; padding: 4px; margin: -4px -4px .6rem; }
 .category-filters button { flex: none; border-radius: 999px; padding-inline: .8rem; white-space: nowrap; }
+
+.ask-ai { max-width: 46rem; margin: 0 auto; padding: 1rem 0 2rem; }
+.ask-ai-heading { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.ask-ai-examples { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0; }
+.ask-ai button, .ask-ai input { border: 1px solid var(--green); border-radius: .6rem; padding: .55rem .75rem; }
+.ask-ai button { background: white; color: var(--green); text-align: left; }
+.ask-ai button:disabled { cursor: default; opacity: .55; }
+.ask-ai-turns article { margin: 1rem 0; }
+.ask-ai-question, .ask-ai-answer { padding: .8rem 1rem; border-radius: .7rem; overflow-wrap: anywhere; }
+.ask-ai-question { background: var(--green-pale); font-weight: 600; }
+.ask-ai-answer { background: white; }
+.ask-ai-text { white-space: pre-wrap; }
+.ask-ai-table, .ask-ai-sql pre { overflow-x: auto; }
+.ask-ai-table table { width: 100%; border-collapse: collapse; text-align: left; }
+.ask-ai-table :is(th, td) { padding: .45rem .6rem; border-bottom: 1px solid var(--green-pale); }
+.ask-ai-sql { margin: .6rem 0; }
+.ask-ai-form { margin-top: 1rem; }
+.ask-ai-form > div { display: flex; gap: .5rem; margin-top: .35rem; }
+.ask-ai-form input { flex: 1; min-width: 0; }
+.ask-ai-form button { background: var(--green); color: white; }
 .subscription-scope { color: var(--muted); font-size: .8rem; line-height: 1.5; margin-bottom: .65rem; }
 .subscription-row .merchant-mark { display: grid; }

@@ -3,8 +3,10 @@ import { readFile } from "node:fs/promises";
 import { extname } from "node:path";
 import { connectToDatabricks } from "./databricks.mjs";
 import { readMonitorData } from "./gold.mjs";
+import { createGenieHandler } from "./genie.mjs";
 
 const dist = new URL("../dist/", import.meta.url);
+const genie = createGenieHandler();
 const mime = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
@@ -14,6 +16,16 @@ const mime = {
 const server = createServer(async (req, res) => {
   const path = req.url?.split("?")[0];
   res.setHeader("X-Content-Type-Options", "nosniff");
+  if (path === "/api/genie") {
+    try {
+      await genie(req, res, new URL(req.url, "http://localhost"));
+    } catch (error) {
+      console.error("Could not handle Genie request:", error.message);
+      if (!res.headersSent) res.writeHead(500);
+      res.end();
+    }
+    return;
+  }
   if (req.method !== "GET") {
     res.writeHead(405, { Allow: "GET" }).end();
     return;

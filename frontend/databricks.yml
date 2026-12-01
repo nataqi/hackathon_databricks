@@ -1,15 +1,29 @@
 bundle:
   name: smart-transaction-monitor
 
+variables:
+  app_name:
+    description: Databricks App name
+    default: stm-${workspace.current_user.domain_friendly_name}
+  warehouse_id:
+    description: SQL warehouse ID used by the monitor
+    default: "12bc9bdbf17b05d9"
+  genie_space_id:
+    description: Existing Genie Agent ID
+    default: "01f1ed6557961c0d92391e003077539f"
+
 resources:
   apps:
     monitor:
-      name: smart-transaction-monitor
+      name: ${var.app_name}
+      description: Smart Transaction Monitor for synthetic subscription data
       source_code_path: .
+      lifecycle:
+        started: true
       resources:
         - name: sql-warehouse
           sql_warehouse:
-            id: "12bc9bdbf17b05d9"
+            id: ${var.warehouse_id}
             permission: CAN_USE
         - name: subscriptions
           uc_securable:
@@ -21,3 +35,17 @@ resources:
             securable_full_name: team_sparbanken.natalia_schema.gold_insights
             securable_type: TABLE
             permission: SELECT
+        - name: genie-space
+          genie_space:
+            name: Sparbanken Natalia Gold Insights and Subscriptions Summ
+            space_id: ${var.genie_space_id}
+            permission: CAN_RUN
+
+targets:
+  default:
+    default: true
+    mode: production
+    workspace:
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}
+    variables:
+      app_name: smart-transaction-monitor

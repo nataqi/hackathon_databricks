@@ -1,5 +1,6 @@
 import { useEffect, useState, type KeyboardEvent } from "react";
 import { InsightsPanel } from "./components/InsightsPanel";
+import { AskAi } from "./components/AskAi";
 import { Icon } from "./components/Icon";
 import { SavingsSimulator } from "./components/SavingsSimulator";
 import { SubscriptionCard } from "./components/SubscriptionCard";
@@ -11,6 +12,7 @@ const tabs = [
   { id: "subscriptions", label: "Subscriptions" },
   { id: "insights", label: "Insights" },
   { id: "savings", label: "What could I save?" },
+  { id: "ask-ai", label: "Ask AI" },
 ] as const;
 
 type TabId = (typeof tabs)[number]["id"];
@@ -174,6 +176,9 @@ function App() {
 
       <div role="tabpanel" id="panel-savings" aria-labelledby="tab-savings" hidden={activeTab !== "savings"} tabIndex={0}>
         <SavingsSimulator subscriptions={currentSpend} />
+      </div>
+      <div role="tabpanel" id="panel-ask-ai" aria-labelledby="tab-ask-ai" hidden={activeTab !== "ask-ai"} tabIndex={0}>
+        <AskAi active={activeTab === "ask-ai"} />
       </div>
     </main>
   );
