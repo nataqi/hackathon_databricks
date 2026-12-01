@@ -38,8 +38,44 @@ h1, h2, p, dl, dd { margin: 0; }
 }
 
 .state-card { padding-block: 2rem; }
-.page-header { padding-block: 2rem 1rem; }
+
+.app-sticky-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: #f3f7f5;
+  padding-top: .5rem;
+  margin-bottom: 1.25rem;
+}
+
+.page-header { padding-block: 1.25rem 1rem; }
 .page-header h1 { font-size: clamp(1.65rem, 3vw, 2rem); letter-spacing: -.03em; }
+
+.overview-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: .75rem;
+  margin-bottom: 1.25rem;
+}
+
+.overview-card {
+  display: grid;
+  gap: .3rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: white;
+}
+
+.overview-label { color: var(--muted); font-size: .8rem; }
+.overview-figure { font-size: clamp(1.4rem, 3vw, 1.75rem); font-weight: 700; letter-spacing: -.02em; }
+.overview-note { color: var(--muted); font-size: .8rem; }
+.overview-link { justify-self: start; border: 0; background: none; padding: 0; color: var(--green); font-size: .875rem; font-weight: 700; min-height: 32px; }
+
+.overview-card--highlight { background: var(--green); color: white; border-color: var(--green); }
+.overview-card--highlight .overview-label,
+.overview-card--highlight .overview-note { color: #e2f0eb; }
+.overview-card--highlight .overview-link { color: white; text-decoration: underline; }
 
 .main-tabs {
   display: flex;
@@ -49,6 +85,9 @@ h1, h2, p, dl, dd { margin: 0; }
 }
 
 .main-tabs button {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
   min-height: 46px;
   padding: .55rem clamp(.2rem, 1vw, .8rem);
   border: 0;
@@ -270,12 +309,8 @@ details[open] > summary > .icon { transform: rotate(180deg); }
   .merchant-mark { display: none; }
 }
 
-/* Subscriptions: one spending summary followed by a flat, scannable list. */
+/* Subscriptions: a flat, scannable list (spend totals live in the sticky summary). */
 .subscriptions-overview { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
-.spending-overview .summary-card { padding: 1.5rem 2rem; }
-.spending-overview .summary-amounts { gap: 2rem; margin-block: 1rem; max-width: 44rem; }
-.spending-overview .summary-amounts > div + div { border-left: 1px solid #ffffff40; padding-left: 2rem; }
-.spending-overview .summary-amounts dd { font-size: clamp(1.65rem, 3.5vw, 2.75rem); letter-spacing: -.035em; }
 .subscription-list { list-style: none; margin: 0; padding: 0; gap: 0; border: 1px solid var(--line); border-radius: var(--radius); background: white; }
 .subscription-row { display: flex; align-items: center; gap: .85rem; padding: .8rem 1.25rem; }
 .subscription-row + .subscription-row { border-top: 1px solid var(--line); }
@@ -285,10 +320,6 @@ details[open] > summary > .icon { transform: rotate(180deg); }
 .subscription-information { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; align-items: start; }
 .subscription-information .support-details { background: transparent; }
 @media (max-width: 35rem) {
-  .spending-overview .summary-card { padding: 1.2rem; }
-  .spending-overview .summary-amounts { gap: .8rem; }
-  .spending-overview .summary-amounts dd { font-size: clamp(1.4rem, 7vw, 2rem); }
-  .spending-overview .summary-amounts > div + div { padding-left: .8rem; }
   .subscription-row { padding: .75rem; gap: .6rem; }
   .subscription-information { grid-template-columns: 1fr; }
 }
