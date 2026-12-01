@@ -1,65 +1,55 @@
-# Smart Transaction Monitor — 4-Minute Demo Script
+# Smart Transaction Monitor — four-minute hackathon demo
 
-## 0:00–0:40 — The problem
+Databricks & Diggibyte AI Business Value Hackathon · Sparbanken Syd use case
 
-**[Show the application title or opening screen]**
+## 0:00–0:35 — Customer problem
 
-Hello. We are working on the Sparbanken Syd use case: helping customers understand recurring spending.
+Think about the last time you reviewed your subscriptions. A streaming service goes up by twenty kronor. Another payment keeps coming through, even though you meant to review it months ago. A bank statement lists each charge. The pattern is harder to see.
 
-Most banking apps show every payment, but they do not always make the pattern easy to see. A customer may have several subscriptions, miss a price increase, or keep paying for a service they no longer want. The information is already in the transaction history, but turning it into something useful takes time and effort.
+Sparbanken Syd can help customers understand those commitments in the banking app they already use to check their spending.
 
-Our question was simple: how can we help a customer see these patterns and decide what to review?
+## 0:35–0:55 — Our solution
 
-## 0:40–1:10 — Our solution
+We built Smart Transaction Monitor. It brings recurring charges into one view, highlights payments that are worth a closer look, and helps customers find the next step. Let’s follow one example from the monthly total to a decision about a subscription.
 
-We built the Smart Transaction Monitor. It uses Databricks to process transaction data, find recurring payment patterns, classify subscriptions, and create practical insights for the customer.
+## 0:55–2:40 — Live application demo
 
-For this prototype, we use 2,000 synthetic transactions from one fictional account. The pipeline found 15 recurring payment series and classified 11 of them as subscriptions. The results are then shown in this customer-facing application.
+**[Open Subscriptions. Point to the monthly and annual totals at the top, then the list.]**
 
-## 1:10–3:35 — Live walkthrough
+This demo uses synthetic transactions from one fictional account. We estimate five likely active subscriptions at 535 kronor a month, or 6,420 a year. The full list includes historical records too. A customer can filter it by category, for example to look at entertainment.
 
-**[Open the Subscriptions tab]**
+**[Open Insights and expand the Netflix price increase.]**
 
-We start with the subscription overview. At the top, the customer sees estimated spending on subscriptions that are likely active: 535 Swedish kronor per month, or 6,420 kronor per year.
+Here’s a change I might have missed in my transaction history. The monthly Netflix charge went from 129 to 149 kronor. The app puts the two amounts side by side. It also flags newly detected patterns and missing expected payments. A missed charge is a reason to check with the provider.
 
-Below that, we show all 11 detected subscription records. They are grouped into useful categories such as video and entertainment, music, health and fitness, cloud storage, and software.
+**[Return to Subscriptions. On Netflix, choose Actions → How to cancel. Point to the official link if it appears.]**
 
-**[Click one or two category filters, then return to All]**
+If I decide to review Netflix, I can look up cancellation instructions right here. The app checks for an official help page and shows a message if it can’t verify one. I would complete any cancellation myself with Netflix or my billing provider.
 
-The customer can filter the list to focus on one type of spending. Each item shows the latest observed price, payment frequency, and a careful status. For example, “possibly stopped” means that an expected payment was not found. It does not confirm that the subscription was cancelled.
+**[Open Ask AI and select “Find alternatives to Netflix in Sweden.” Speak while it loads. Point to one source link if available.]**
 
-**[Click Insights]**
+If I want to compare options first, I can ask what else is available in Sweden. Genie One can look up public sources for that question. It can also answer questions about subscription spending using the Databricks results.
 
-The Insights page turns the detected patterns into points worth checking. This demo currently has seven insights across three groups: price increases, new subscription patterns, and missing expected payments.
+## 2:40–3:30 — Databricks walkthrough
 
-**[Expand the Netflix price increase]**
+**[Switch to the latest successful Lakeflow Job run. Point to detection, classification, and Gold outputs.]**
 
-For example, Netflix increased from 129 to 149 kronor per month. We also detected a Spotify increase from 119 to 129 kronor. This makes changes visible without asking the customer to compare many individual transactions.
+This Lakeflow Job starts with two thousand synthetic transactions. SQL cleans the statement data and checks how often payments repeat. It found fifteen recurring payment patterns. Databricks AI Functions then classify the payment types and assign service categories to the subscriptions.
 
-**[Show New patterns, then Missing payments]**
+**[Show the Netflix row in the prepared Gold insights view.]**
 
-We also highlight recently detected patterns, and services where an expected payment was not observed. These are prompts to review, not claims about whether a service is used or cancelled.
+The Gold tables hold eleven subscriptions and seven insights. SQL rules produce those insights, including the Netflix price change we just saw. The React and Node app runs on Databricks Apps and reads those results. Genie One connects through MCP for the questions customers ask in the app.
 
-**[Click “What could I save?” and select Netflix and Max]**
+## 3:30–4:00 — Business value
 
-Next, the savings simulator lets the customer explore a simple “what if” question. If I select Netflix and Max, the estimated saving is 278 kronor per month, or 3,336 kronor per year. The remaining estimated subscription spending would be 257 kronor per month.
+Customers can spot changes sooner and find reliable guidance faster. For Sparbanken Syd, showing the payment evidence can help build trust and give customers a reason to return. The same transaction data could support other spending insights over time.
 
-This is only a simulation. It helps the customer understand the impact of a choice, but it does not cancel anything.
+A bank statement shows what you paid. Smart Transaction Monitor helps you see what changed and decide what to do next.
 
-**[Click Ask AI, if it is operational]**
+## Presenter notes
 
-Finally, Ask AI lets the customer ask questions in plain language, such as, “Which subscriptions have increased in price?” The Genie Agent queries the synthetic Gold data and returns an answer that can be checked against the data and generated SQL.
-
-## 3:35–4:00 — Conclusion
-
-To conclude, Smart Transaction Monitor changes a long transaction list into a clear view of recurring spending. It helps customers see what they pay, notice changes, and estimate possible savings.
-
-The next step could be to help customers move from insight to action—for example, by finding alternatives or official cancellation instructions. We are exploring that direction, but it is not part of the current prototype.
-
-Thank you.
-
-## Ask AI fallback
-
-If Ask AI is unavailable, skip that tab and say:
-
-> The Ask AI interface is connected to a Genie Agent, but we will skip the live query today. The core demo does not depend on it: the subscription overview, insights, and savings simulator use the prepared Databricks results you have just seen.
+- Open the [Databricks app](https://smart-transaction-monitor-7474658283989058.aws.databricksapps.com/) signed in. Start on **Subscriptions** and confirm the totals. Rehearse **Insights → Netflix**, **Subscriptions → Netflix → Actions → How to cancel**, and the suggested question in **Ask AI**.
+- Keep a rehearsed Ask AI answer with a provider source link ready in a second tab. If the live answer is still loading after the spoken lines, say “I’ll show the answer from rehearsal so we can keep moving.” If that answer is unavailable, say “I’ll move on to how Databricks produced the subscription results.”
+- Test cancellation guidance just before presenting. If it’s slow, continue to Ask AI after explaining the lookup. If the app shows that it couldn’t verify the page, point to that message.
+- Prepare the [Lakeflow Job](https://dbc-7762bf3e-da12.cloud.databricks.com/?o=7474658283989058#job/366541473874352) on its latest successful run, plus a separate Databricks tab with the Netflix price-increase row in `team_sparbanken.natalia_schema.gold_insights`.
+- If time is tight, skip clicking category filters, opening external pages, and showing the Ask AI answer, in that order. Switch to Databricks at about 2:40 and keep the closing.
