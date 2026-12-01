@@ -2,7 +2,7 @@
 
 Smart Transaction Monitor is a Sparbanken Syd hackathon prototype. It helps banking customers make sense of recurring charges when statement descriptions are inconsistent or hard to recognize.
 
-The app estimates monthly and annual subscription spending, highlights sustained price increases and newly detected payment patterns, and flags missing expected payments for review. An interactive savings calculator shows how estimates would change if the customer cancelled selected subscriptions.
+The app lets customers filter subscriptions by service category, estimates monthly and annual spending, and highlights price increases, newly detected subscriptions, and missing expected payments. A savings calculator shows how spending could change if the customer cancelled selected subscriptions.
 
 ## How it works
 
@@ -12,7 +12,7 @@ The validated demo contains 2,000 transactions, 11 detected subscription series,
 
 ## Refresh the demo data
 
-Open [team-sparbanken-subscription-monitor](https://dbc-7762bf3e-da12.cloud.databricks.com/?o=7474658283989058#job/366541473874352) in **Jobs & Pipelines** and select **Run now**. For a cache-only refresh, select **Run now with different parameters** and set both `max_ai_calls` and `max_category_ai_calls` to `0`. See the [implementation notes](docs/IMPLEMENTATION_PLAN.md) for the separate call limits.
+Open [team-sparbanken-subscription-monitor](https://dbc-7762bf3e-da12.cloud.databricks.com/?o=7474658283989058#job/366541473874352) in **Jobs & Pipelines** and select **Run now**. For a cache-only refresh, select **Run now with different parameters** and set both `max_ai_calls` and `max_category_ai_calls` to `0`. If either stage has pending work, the refresh stops before Gold. See the [implementation notes](docs/IMPLEMENTATION_PLAN.md) for the separate call limits.
 
 ## Run the frontend
 
