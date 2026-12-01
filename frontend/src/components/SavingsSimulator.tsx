@@ -1,22 +1,22 @@
-import { useState } from "react";
 import type { GoldSubscription } from "../types";
 import { displayMerchantName, formatSek } from "../utils/format";
 import { Icon } from "./Icon";
 
-export function SavingsSimulator({ subscriptions }: { subscriptions: GoldSubscription[] }) {
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+export function SavingsSimulator({
+  subscriptions,
+  selectedIds,
+  onToggle,
+}: {
+  subscriptions: GoldSubscription[];
+  selectedIds: string[];
+  onToggle: (id: string) => void;
+}) {
   const selected = subscriptions.filter((item) => selectedIds.includes(item.id));
   const remaining = subscriptions.filter((item) => !selectedIds.includes(item.id));
   const monthlySavings = selected.reduce((sum, item) => sum + item.estimatedMonthlyCostSek, 0);
   const annualSavings = selected.reduce((sum, item) => sum + item.estimatedAnnualCostSek, 0);
   const monthlyRemaining = remaining.reduce((sum, item) => sum + item.estimatedMonthlyCostSek, 0);
   const annualRemaining = remaining.reduce((sum, item) => sum + item.estimatedAnnualCostSek, 0);
-
-  function toggleSubscription(id: string) {
-    setSelectedIds((current) =>
-      current.includes(id) ? current.filter((item) => item !== id) : [...current, id],
-    );
-  }
 
   return (
     <div className="savings-layout">
@@ -26,7 +26,7 @@ export function SavingsSimulator({ subscriptions }: { subscriptions: GoldSubscri
           <label className={selectedIds.includes(subscription.id) ? "is-selected" : ""} key={subscription.id}>
             <input
               checked={selectedIds.includes(subscription.id)}
-              onChange={() => toggleSubscription(subscription.id)}
+              onChange={() => onToggle(subscription.id)}
               type="checkbox"
             />
             <span className="custom-checkbox"><Icon name="check" size={15} /></span>

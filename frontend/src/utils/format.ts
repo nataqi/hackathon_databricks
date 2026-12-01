@@ -19,10 +19,9 @@ export function displayMerchantName(name: string) {
 }
 
 export function formatSek(value: number, compact = false) {
-  return new Intl.NumberFormat("en-GB", {
+  return new Intl.NumberFormat("sv-SE", {
     style: "currency",
     currency: "SEK",
-    currencyDisplay: "code",
     minimumFractionDigits: Number.isInteger(value) ? 0 : 2,
     maximumFractionDigits: Number.isInteger(value) ? 0 : 2,
     notation: compact ? "compact" : "standard",
