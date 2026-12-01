@@ -4,48 +4,36 @@ export function SpendingSummary({
   monthlyTotal,
   annualTotal,
   subscriptionCount,
-  changesCount,
-  onReviewChanges,
-  planAnnualTotal,
-  planSelectedCount,
-  onOpenPlan,
+  insightCount,
+  priceIncreaseCount,
 }: {
   monthlyTotal: number;
   annualTotal: number;
   subscriptionCount: number;
-  changesCount: number;
-  onReviewChanges: () => void;
-  planAnnualTotal: number;
-  planSelectedCount: number;
-  onOpenPlan: () => void;
+  insightCount: number;
+  priceIncreaseCount: number;
 }) {
   return (
-    <div className="overview-cards">
-      <div className="overview-card">
-        <span className="overview-label">You pay every month</span>
-        <strong className="overview-figure">{formatSek(monthlyTotal)}</strong>
-        <span className="overview-note">
-          {formatSek(annualTotal)} per year · {subscriptionCount} subscriptions
-        </span>
+    <section className="overview-cards" aria-label="Subscription overview">
+      <div className="overview-card overview-card--primary">
+        <h2 className="overview-label">Estimated monthly spend</h2>
+        <p className="overview-figure">
+          {formatSek(monthlyTotal)} <span className="overview-unit">/ month</span>
+        </p>
+        <p className="overview-note">
+          {formatSek(annualTotal)} per year · {subscriptionCount} {subscriptionCount === 1 ? "subscription" : "subscriptions"} included
+        </p>
       </div>
 
       <div className="overview-card">
-        <span className="overview-label">Since last month</span>
-        <strong className="overview-figure">
-          {changesCount > 0 ? `${changesCount} changes` : "All caught up"}
-        </strong>
-        <button type="button" className="overview-link" onClick={onReviewChanges}>
-          {changesCount > 0 ? "Review changes →" : "See your subscriptions →"}
-        </button>
+        <h2 className="overview-label">Subscription activity</h2>
+        <p className="overview-figure">
+          {insightCount} <span className="overview-unit">{insightCount === 1 ? "insight" : "insights"} detected</span>
+        </p>
+        <p className="overview-note">
+          {priceIncreaseCount} price {priceIncreaseCount === 1 ? "increase" : "increases"}
+        </p>
       </div>
-
-      <div className="overview-card overview-card--highlight">
-        <span className="overview-label">Your savings plan</span>
-        <strong className="overview-figure">{formatSek(planAnnualTotal)}/yr</strong>
-        <button type="button" className="overview-link" onClick={onOpenPlan}>
-          {planSelectedCount > 0 ? `${planSelectedCount} selected · Open plan →` : "Nothing selected yet →"}
-        </button>
-      </div>
-    </div>
+    </section>
   );
 }
