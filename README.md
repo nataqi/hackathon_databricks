@@ -36,5 +36,3 @@ See the [implementation notes](docs/IMPLEMENTATION_PLAN.md) for the original Dat
 - **Event:** Databricks & Diggibyte AI Business Value Hackathon
 - **Organizer:** 2Hero
 - **Business case provider:** Sparbanken Syd
-- **Case owner:** Peter Appelros
-- **Date:** December 1, 2026
