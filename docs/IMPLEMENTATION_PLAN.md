@@ -2,9 +2,9 @@
 
 ## Data and execution
 
-The prototype uses 2,000 synthetic SEK transactions for one fictional account, covering December 1, 2024 through November 25, 2026. The statement CSV was uploaded manually to `team_sparbanken.natalia_schema.bronze_transactions`. Bronze is the Job input. The Job has no ingestion task. Run `python3 backend/generate_synthetic_data.py` from the repository root to recreate the fixture. The generator's evaluation labels stay offline.
+The prototype uses 2,000 synthetic SEK transactions for one fictional account, covering December 1, 2024 through November 25, 2026. The statement CSV was uploaded manually to the workspace’s `bronze_transactions` table. Bronze is the Job input. The Job has no ingestion task. Run `python3 backend/generate_synthetic_data.py` from the repository root to recreate the fixture. The generator's evaluation labels stay offline.
 
-The eight SQL files are kept in the repository and deployed as Databricks Workspace files. The [Lakeflow Job](https://dbc-7762bf3e-da12.cloud.databricks.com/?o=7474658283989058#job/366541473874352) runs them in the order below on `team-sparbanken-warehouse` (`12bc9bdbf17b05d9`). Each task waits for the previous task to succeed. The Job is manually triggered and has no schedule. Repository changes to these files need to be uploaded before the Job uses them.
+The eight SQL files are kept in the repository and deployed as Databricks Workspace files. The Lakeflow Job runs them in the order below on a configured SQL warehouse. Each task waits for the previous task to succeed. The Job is manually triggered and has no schedule. Repository changes to these files need to be uploaded before the Job uses them.
 
 | Stage | SQL file | What it does |
 |---|---|---|
@@ -29,7 +29,7 @@ Use **Run now** for the configured defaults, or **Run now with different paramet
 
 The React/Vite app calls the same-origin Node endpoint `GET /api/monitor`. In live mode, Node uses the local Databricks CLI profile to read `gold_subscriptions` and `gold_insights` for the synthetic account through the SQL Statement Execution API. Workspace credentials stay on the server. An unavailable Gold connection shows an error. The optional offline demo explicitly selects a bundled snapshot. See the [README](../README.md#run-the-frontend) for local commands.
 
-The validated demo contains 15 recurring series with 220 linked transactions, 11 subscription records, and seven insights. The app sums only likely active, non-provisional subscriptions for current spend. Category filters change the subscription list without changing spending totals, insights, or which subscriptions are available in the savings calculator.
+The validated demo contains 15 recurring series with 220 linked transactions, 11 subscription records, and seven insights. The app sums only likely active, non-provisional subscriptions for current spend. Category filters change the subscription list without changing spending totals or insights.
 
 ## Subscription categories
 
@@ -45,6 +45,6 @@ Subscription actions show cancellation guidance inline. Genie One searches publi
 
 ## Scope and limitations
 
-- The application runs locally. There is no Databricks Apps deployment. `frontend/app.yaml` and `frontend/databricks.yml` contain configuration for a possible future deployment.
+- The prototype was deployed on Databricks Apps. The deployed Node server uses the app’s service principal for live Gold data and Genie One. Local preview can use the bundled snapshot without workspace access.
 - Payment patterns provide evidence of recurrence. They cannot establish usage, a trial conversion, or cancellation. The prototype does not cancel subscriptions or detect service overlaps.
 - The prototype has no live banking API, Open Banking connection, or automated ingestion. A future deployment could replace the manual Bronze upload with a secure, consent-based feed of banking transactions, with access controls and monitoring before any real account data is used.

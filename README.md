@@ -2,37 +2,43 @@
 
 Smart Transaction Monitor is a Sparbanken Syd hackathon prototype. It helps banking customers make sense of recurring charges when statement descriptions are inconsistent or hard to recognize.
 
-The app lets customers filter subscriptions by service category, estimates monthly and annual spending, and highlights price increases, newly detected subscriptions, and missing expected payments. A savings calculator shows how spending could change if the customer cancelled selected subscriptions.
+The app lets customers filter subscriptions by service category, estimates monthly and annual spending, and highlights price increases, newly detected subscriptions, and missing expected payments. The app also provides links to verified cancellation guidance and an Ask AI tab powered by Genie One.
 
 ## How it works
 
-Eight SQL tasks in a Databricks Lakeflow Job turn synthetic transactions into Gold subscription and insight tables. SQL cleans transactions and detects recurring payments. Databricks AI Functions classify payment types and categorize recognized subscription services, with results cached separately. A local Node API reads Gold for the React app.
+Eight SQL tasks in a Databricks Lakeflow Job turn synthetic transactions into Gold subscription and insight tables. SQL cleans transactions and detects recurring payments. Databricks AI Functions classify payment types and categorize recognized subscription services, with results cached separately. A Node API serves the React app and reads the Gold tables. The demo was deployed on Databricks Apps, where Ask AI uses the app’s service principal.
 
-The validated demo contains 2,000 transactions, 11 detected subscription series, and seven insights. Five likely active subscriptions contribute an estimated **535 SEK per month**.
+The validated demo contains 2,000 transactions, 11 detected subscription series, and seven insights. Five likely active subscriptions contribute an estimated **535 SEK per month (6,420 SEK per year)**.
 
 ## Refresh the demo data
 
-Open [team-sparbanken-subscription-monitor](https://dbc-7762bf3e-da12.cloud.databricks.com/?o=7474658283989058#job/366541473874352) in **Jobs & Pipelines** and select **Run now**. For a cache-only refresh, select **Run now with different parameters** and set both `max_ai_calls` and `max_category_ai_calls` to `0`. If either stage has pending work, the refresh stops before Gold. See the [implementation notes](docs/IMPLEMENTATION_PLAN.md) for the separate call limits.
+In the configured Databricks workspace, open the subscription monitor job in **Jobs & Pipelines** and select **Run now**. For a cache-only refresh, select **Run now with different parameters** and set both `max_ai_calls` and `max_category_ai_calls` to `0`. If either stage has pending work, the refresh stops before Gold. See the [implementation notes](docs/IMPLEMENTATION_PLAN.md) for the separate call limits.
 
 ## Run the frontend
 
-Use Node.js 24, pnpm, and an authenticated Databricks CLI profile with access to the team warehouse and Gold tables. Skip the login command if the profile is already authenticated.
+For a portfolio preview, install Node.js 24 and pnpm, then run:
 
 ```bash
 cd frontend
 pnpm install
-databricks auth login --host https://diggibyte.databricks.com --profile sparbanken-natalia
-pnpm build
-DATABRICKS_CONFIG_PROFILE=sparbanken-natalia DATABRICKS_WAREHOUSE_ID=12bc9bdbf17b05d9 pnpm start
+pnpm dev:demo
 ```
 
-Open [http://127.0.0.1:8000](http://127.0.0.1:8000). For hot reload, keep the Node API running and start `pnpm dev` in another terminal from `frontend/`. For an offline preview, run `pnpm dev:demo` to use the labeled November 25, 2026 snapshot.
+Open the URL Vite prints. The dashboard uses a bundled synthetic snapshot dated November 25, 2026. Ask AI and live cancellation lookups require the authenticated Databricks App.
+
+To run the local API against an authorized Databricks workspace, authenticate a CLI profile, configure the Gold table names for that workspace, then run:
+
+```bash
+pnpm build
+DATABRICKS_CONFIG_PROFILE="your-profile" DATABRICKS_WAREHOUSE_ID="your-warehouse-id" pnpm start
+```
+
+Replace the example values with your own before running the command, then open [http://127.0.0.1:8000](http://127.0.0.1:8000).
 
 ## Demo scope and limitations
 
 - The demo uses one synthetic account. Bronze was uploaded manually. Live banking APIs, Open Banking, and automated ingestion are outside this prototype.
-- The React app and Node API run locally. The prototype has no Databricks Apps deployment.
-- A missing payment does not confirm cancellation. The savings calculator estimates a hypothetical change in spending and does not cancel services. The prototype does not detect service overlaps.
+- A missing payment does not confirm cancellation. Customers complete cancellation on the provider’s site. The prototype does not detect service overlaps.
 
 ## Hackathon
 

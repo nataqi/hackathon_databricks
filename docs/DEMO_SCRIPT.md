@@ -48,8 +48,8 @@ A bank statement shows what you paid. Smart Transaction Monitor helps you see wh
 
 ## Presenter notes
 
-- Sign in to the latest [Databricks app](https://smart-transaction-monitor-7474658283989058.aws.databricksapps.com/). Confirm the totals and rehearse the cancellation lookup and the missing-payment question. Keep the [official Netflix instructions](https://help.netflix.com/sv/node/407) open as a backup.
-- Pre-open the latest successful [Lakeflow Job run](https://dbc-7762bf3e-da12.cloud.databricks.com/?o=7474658283989058#job/366541473874352) and the Netflix price-increase row in `team_sparbanken.natalia_schema.gold_insights`.
+- Sign in to the latest Databricks app. Confirm the totals and rehearse the cancellation lookup and the missing-payment question. Keep the [official Netflix instructions](https://help.netflix.com/sv/node/407) open as a backup.
+- Pre-open the latest successful Lakeflow Job run and the Netflix price-increase row in `gold_insights`.
 
 **If Genie One is slow or unavailable:** “Let me show you how Databricks produced the subscription results.”
 
