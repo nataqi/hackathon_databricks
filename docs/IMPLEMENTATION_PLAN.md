@@ -27,7 +27,16 @@ Use **Run now** for the configured defaults, or **Run now with different paramet
 
 ## Local application
 
-The React/Vite app calls the same-origin Node endpoint `GET /api/monitor`. In live mode, Node uses the local Databricks CLI profile to read `gold_subscriptions` and `gold_insights` for the synthetic account through the SQL Statement Execution API. Workspace credentials stay on the server. An unavailable Gold connection shows an error. The optional offline demo explicitly selects a bundled snapshot. See the [README](../README.md#run-the-frontend) for local commands.
+The React/Vite app calls the same-origin Node endpoint `GET /api/monitor`. In live mode, Node uses the local Databricks CLI profile to read `gold_subscriptions` and `gold_insights` for the synthetic account through the SQL Statement Execution API. Workspace credentials stay on the server. An unavailable Gold connection shows an error. The [optional offline preview](../README.md#optional-offline-preview) uses a bundled snapshot.
+
+To run the local API against an authorized Databricks workspace, authenticate a CLI profile with access to the warehouse and Gold tables. Configure the Gold table names for that workspace, then run from `frontend/` with your profile and warehouse ID:
+
+```bash
+pnpm build
+DATABRICKS_CONFIG_PROFILE="your-profile" DATABRICKS_WAREHOUSE_ID="your-warehouse-id" pnpm start
+```
+
+Open [http://127.0.0.1:8000](http://127.0.0.1:8000).
 
 The validated demo contains 15 recurring series with 220 linked transactions, 11 subscription records, and seven insights. The app sums only likely active, non-provisional subscriptions for current spend. Category filters change the subscription list without changing spending totals or insights.
 

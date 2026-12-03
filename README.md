@@ -2,6 +2,8 @@
 
 Smart Transaction Monitor is a Sparbanken Syd hackathon prototype. It helps banking customers make sense of recurring charges when statement descriptions are inconsistent or hard to recognize.
 
+This repository documents the project as a portfolio case study. You can review the design and results without running the app. The demo uses synthetic transactions, and the prototype is for demonstration only.
+
 The app lets customers filter subscriptions by service category, estimates monthly and annual spending, and highlights price increases, newly detected subscriptions, and missing expected payments. The app also provides links to verified cancellation guidance and an Ask AI tab powered by Genie One.
 
 ## How it works
@@ -10,13 +12,9 @@ Eight SQL tasks in a Databricks Lakeflow Job turn synthetic transactions into Go
 
 The validated demo contains 2,000 transactions, 11 detected subscription series, and seven insights. Five likely active subscriptions contribute an estimated **535 SEK per month (6,420 SEK per year)**.
 
-## Refresh the demo data
+## Optional offline preview
 
-In the configured Databricks workspace, open the subscription monitor job in **Jobs & Pipelines** and select **Run now**. For a cache-only refresh, select **Run now with different parameters** and set both `max_ai_calls` and `max_category_ai_calls` to `0`. If either stage has pending work, the refresh stops before Gold. See the [implementation notes](docs/IMPLEMENTATION_PLAN.md) for the separate call limits.
-
-## Run the frontend
-
-For a portfolio preview, install Node.js 24 and pnpm, then run:
+If you’d like to explore the dashboard, install Node.js 24 and pnpm, then run:
 
 ```bash
 cd frontend
@@ -26,14 +24,7 @@ pnpm dev:demo
 
 Open the URL Vite prints. The dashboard uses a bundled synthetic snapshot dated November 25, 2026. Ask AI and live cancellation lookups require the authenticated Databricks App.
 
-To run the local API against an authorized Databricks workspace, authenticate a CLI profile, configure the Gold table names for that workspace, then run:
-
-```bash
-pnpm build
-DATABRICKS_CONFIG_PROFILE="your-profile" DATABRICKS_WAREHOUSE_ID="your-warehouse-id" pnpm start
-```
-
-Replace the example values with your own before running the command, then open [http://127.0.0.1:8000](http://127.0.0.1:8000).
+See the [implementation notes](docs/IMPLEMENTATION_PLAN.md) for the original Databricks setup and demo data refresh.
 
 ## Demo scope and limitations
 
